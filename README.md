@@ -24,13 +24,7 @@ goal -> model picks a tool -> harness runs it in the browser -> result goes back
 ## Base
 Forked from the open source Nanobrowser (Apache 2.0) ideas and structure. Its license and credit are kept.
 
-## Roadmap
-- [ ] Day 1: plan, repo, README
-- [ ] Fork and run Nanobrowser locally
-- [ ] DSA element index
-- [ ] Skills format and first skills
-- [ ] Voice input
-- [ ] Run log and replay
+
 
 ## Status
 Private, early. Built step by step, daily.
