@@ -8,3 +8,7 @@ Agent Raya is built on Nanobrowser.
 - Upstream README kept as NANOBROWSER_README.md. Raya's own README.md is unchanged.
 - Not imported: upstream .github folder (CI workflows, funding and issue templates).
 - Files changed by Raya after this import are changed from the upstream version; changes are tracked in this repo's git history.
+
+## Changes from upstream (Apache 2.0 section 4b)
+
+- Day 1: public/_locales/{en,zh_CN,zh_TW}/messages.json: extension name and Chrome-shown labels changed from "Nanobrowser" to "Agent Raya".
