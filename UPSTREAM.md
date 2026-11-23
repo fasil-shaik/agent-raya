@@ -1,0 +1,10 @@
+# Upstream attribution
+
+Agent Raya is built on Nanobrowser.
+
+- Source: https://github.com/nanobrowser/nanobrowser
+- Imported commit: 291d5f3927ee4c4795b0ea4588f2b404838b3ff6 (2026-11-17, "Say which Bedrock models can subscribe the account in AWS Marketplace")
+- License: Apache License 2.0, see LICENSE (unchanged copy from upstream). Upstream has no NOTICE file at this commit.
+- Upstream README kept as NANOBROWSER_README.md. Raya's own README.md is unchanged.
+- Not imported: upstream .github folder (CI workflows, funding and issue templates).
+- Files changed by Raya after this import are changed from the upstream version; changes are tracked in this repo's git history.
