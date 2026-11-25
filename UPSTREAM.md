@@ -12,3 +12,4 @@ Agent Raya is built on Nanobrowser.
 ## Changes from upstream (Apache 2.0 section 4b)
 
 - Day 1: public/_locales/{en,zh_CN,zh_TW}/messages.json: extension name and Chrome-shown labels changed from "Nanobrowser" to "Agent Raya".
+- Day 3: added RAYA_ROADMAP.md (new file, Raya only; no upstream code changed).
