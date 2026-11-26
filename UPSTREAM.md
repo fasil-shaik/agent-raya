@@ -13,3 +13,4 @@ Agent Raya is built on Nanobrowser.
 
 - Day 1: public/_locales/{en,zh_CN,zh_TW}/messages.json: extension name and Chrome-shown labels changed from "Nanobrowser" to "Agent Raya".
 - Day 3: added RAYA_ROADMAP.md (new file, Raya only; no upstream code changed).
+- Day 4: milestone 2 groundwork. New files src/raya/outline-stats.ts and src/raya/__tests__/outline-stats.test.ts (Raya only): rough token accounting that measures what the snapshot diff saves per step. One upstream file touched: src/browser-control/index.ts now also exports diffLines, renderDiff, buildObservation and RefRegistry (exports only, no behaviour change), because the layer's eslint rules allow importing it only through that entry.
