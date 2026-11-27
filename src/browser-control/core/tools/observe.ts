@@ -15,6 +15,7 @@ import { cleanText } from '../perception/ax';
 import { quadBounds, scrollOffset, topLevelQuad } from '../geometry';
 import { blankBoxes, drawLabels, presentedBoxes } from './labels';
 import { compactOps, diffLines, renderDiff } from '../perception/diff';
+import { tokenSavings } from '../perception/tokens';
 import type { FrameRecord } from '../ports';
 import { rememberSecret } from '../redact';
 import { quote } from '../text';
@@ -100,6 +101,8 @@ export async function snapshot(
     frames: observation.frames,
     notices,
     captureMs: observation.captureMs,
+    // A full outline sends everything, so it saves nothing; the diff branch overrides this.
+    tokens: tokenSavings(snapshotText, snapshotText),
   };
   const page = { tabId: tab.tabId, url: observation.url, title: observation.title, rev: tab.rev };
   if (!scope) ctx.session.seen.set(tab.tabId, { rev: tab.rev, lines });
@@ -109,14 +112,16 @@ export async function snapshot(
     // A diff larger than half the outline is no saving: the full outline is returned instead.
     if (ops && changedLines <= Math.max(10, lines.length / 2)) {
       const diff = renderDiff(ops, previous.rev);
+      const tokens = tokenSavings(snapshotText, diff.text);
       return {
         page: { ...page, changed: 'diff', snapshot: diff.text, diff: { since: previous.rev, ops: compactOps(ops) } },
         data: {
           ...data,
           diff: { since: previous.rev, ops: compactOps(ops), added: diff.added, removed: diff.removed },
+          tokens,
         },
         lines: [
-          `diff · tab ${tab.tabId} · rev ${previous.rev} → ${tab.rev} · +${diff.added.length} −${diff.removed.length} ~${diff.changed} refs`,
+          `diff · tab ${tab.tabId} · rev ${previous.rev} → ${tab.rev} · +${diff.added.length} −${diff.removed.length} ~${diff.changed} refs · saved ~${tokens.saved} tokens (${tokens.savedPct}%)`,
         ],
         pageText: diff.text,
         notices,

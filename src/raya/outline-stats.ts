@@ -4,11 +4,12 @@
 // after an action it can send the model only the changes since the last outline (see
 // src/browser-control/core/perception/diff.ts). These helpers put rough numbers on that saving, so Raya can log
 // tokens per step and prove milestone 2 with data instead of a guess.
-
-/** Rough token estimate for English UI text: about 4 characters per token. Good enough to compare step sizes. */
-export function estimateTokens(text: string): number {
-  return Math.ceil(text.length / 4);
-}
+//
+// estimateTokens and tokenSavings are the layer's own estimator (src/browser-control/core/perception/tokens.ts),
+// re-exported here so Raya's reporting and the layer's SnapshotData.tokens always agree.
+import { estimateTokens } from '@src/browser-control';
+export { estimateTokens, tokenSavings } from '@src/browser-control';
+export type { TokenSavings } from '@src/browser-control';
 
 export interface TextStats {
   lines: number;
@@ -25,6 +26,7 @@ export function textStats(text: string): TextStats {
 }
 
 export interface DiffSavings {
+  // Same idea as the layer's TokenSavings, kept for Day 4's API; diffSavings returns savedFraction (0-1).
   /** Resending the whole outline after the action. */
   full: TextStats;
   /** Sending only the rendered changes since the last outline. */

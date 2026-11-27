@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyDiff, buildObservation, diffLines, RefRegistry, renderDiff, type Capture } from '../../browser-control';
-import { diffSavings, estimateTokens, textStats } from '../outline-stats';
+import { applyDiff, buildObservation, diffLines, RefRegistry, renderDiff, type Capture } from '@src/browser-control';
+import { diffSavings, estimateTokens, textStats, tokenSavings } from '../outline-stats';
 
 const fixtureOutline = (name: string): string => {
   const capture = JSON.parse(
@@ -22,6 +22,16 @@ describe('textStats', () => {
   it('counts lines, characters and estimated tokens', () => {
     expect(textStats('one\ntwo')).toEqual({ lines: 2, chars: 7, estimatedTokens: 2 });
     expect(textStats('')).toEqual({ lines: 0, chars: 0, estimatedTokens: 0 });
+  });
+});
+
+describe('tokenSavings', () => {
+  it('reports sent, full and the saving as a whole percent', () => {
+    expect(tokenSavings('a'.repeat(400), 'a'.repeat(40))).toEqual({ sent: 10, full: 100, saved: 90, savedPct: 90 });
+  });
+
+  it('is zero percent for an empty outline', () => {
+    expect(tokenSavings('', '')).toEqual({ sent: 0, full: 0, saved: 0, savedPct: 0 });
   });
 });
 

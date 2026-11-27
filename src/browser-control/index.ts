@@ -10,6 +10,7 @@ export { Controller, Session } from './core/controller';
 export type { AuditEntry, ControllerHost, SessionConfig } from './core/controller';
 export { TabLocks } from './core/lock';
 export { applyDiff, diffLines, renderDiff } from './core/perception/diff';
+export { estimateTokens, tokenSavings } from './core/perception/tokens';
 export { buildObservation } from './core/perception/observe';
 export { RefRegistry } from './core/refs';
 export { classify, enterSubmits } from './core/interaction/classify';

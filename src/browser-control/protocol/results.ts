@@ -73,8 +73,21 @@ export interface Result<T = unknown> {
 }
 
 /** `data` of a snapshot result. */
+/** Rough token estimate (chars/4) of what a snapshot sent the model vs the full outline, and the saving. */
+export interface TokenSavings {
+  /** Estimated tokens sent to the model for this step. */
+  sent: number;
+  /** Estimated tokens the full outline would have cost. */
+  full: number;
+  /** saved = full - sent; savedPct is that as a whole-percent share of full (0 when full is 0). */
+  saved: number;
+  savedPct: number;
+}
+
 export interface SnapshotData {
   status: 'complete' | 'partial';
+  /** Token cost of this step vs the full outline; for a diff, sent is the rendered changes. */
+  tokens: TokenSavings;
   /** For observe "diff": the edit script against revision `since`, and the refs it added and removed. */
   diff?: {
     since: number;
