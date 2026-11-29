@@ -44,6 +44,37 @@ Also verified: `cargo build --release --target wasm32-unknown-unknown` produces 
 for the browser. It has no exported functions yet; real bindings come with `wasm-bindgen` when the JS glue is
 written.
 
+- `src/llm_errors.rs` — provider error decisions (unwrapping retries, retryable or not, Retry-After delays,
+  origin refusals) from `llm/errors.ts`. The SDK's error classes do not cross WASM, so the glue serializes a
+  failure into `LlmError` and the Rust logic decides.
+- `src/llm_overflow.rs` — context-overflow detection and stated context limits from `llm/overflow.ts`, same 19
+  wordings plus the 413 rule.
+
+## Speed: Rust vs TypeScript
+
+Benchmarked on the same machine, same fixtures, same work (`cargo run --release --example bench` for Rust; a
+vitest script calling the same TS functions with the same loop shape for TypeScript; best of 3 runs after
+warmup, per call):
+
+| Fixture | TypeScript | Rust (native) | Verdict |
+|---|---|---|---|
+| d-clickables | 359 µs | 90 µs | Rust 4.0× faster |
+| d-deep (1506 levels) | 981 µs | 1869 µs | TS 1.9× faster |
+| d-hidpi | 241 µs | 162 µs | Rust 1.5× faster |
+| d-layout-table | 48 µs | 44 µs | Rust 1.1× faster |
+| d-long | 1850 µs | 2654 µs | TS 1.4× faster |
+| form | 478 µs | 366 µs | Rust 1.3× faster |
+| frames-nested | 119 µs | 62 µs | Rust 1.9× faster |
+| shadow-closed | 60 µs | 40 µs | Rust 1.5× faster |
+| **All 8 fixtures** | **4136 µs** | **5287 µs** | **TS 1.3× faster overall** |
+| diff + apply (d-long outline) | 200 µs | 76 µs | Rust 2.6× faster |
+
+Rust wins on 6 of 8 fixtures and on the diff; the two stress fixtures (a 1506-level-deep page and a very long
+page) still favor V8. Both are dominated by per-node work where JavaScript shares strings and the Rust port
+still allocates; the snapshot decode hotspot was already found and fixed this way (attribute maps are linear
+lists now). More tuning (string interning) is possible if these profiles matter. In the extension the code runs
+as WASM, where both sides run slower than native; a WASM-vs-TS number comes with the wasm-bindgen exports.
+
 ## Not ported yet (the gaps)
 
 - The agent loop logic, LLM request/response handling, prompts and state (next: as WASM logic).

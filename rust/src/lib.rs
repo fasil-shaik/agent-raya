@@ -12,6 +12,8 @@ pub mod diff;
 pub mod enrich;
 pub mod hash;
 pub mod layout;
+pub mod llm_errors;
+pub mod llm_overflow;
 pub mod masking;
 pub mod observe;
 pub mod outline;

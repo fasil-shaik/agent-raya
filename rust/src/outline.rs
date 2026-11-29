@@ -5,6 +5,7 @@
 //! against pre-copy maps miss exactly where they miss in TypeScript.
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use crate::ax::{clean_text, name_of, property, role_of, value_of, AXNode};
 use crate::capture::{Capture, FieldFacts, FrameCapture};
@@ -52,13 +53,31 @@ pub struct LayoutMark {
     pub names: String,
 }
 
+/// The fields every node of a frame shares, reference-counted like the TypeScript original's shared `base`.
+#[derive(Debug, Clone)]
+pub struct Base {
+    pub frame_id: Rc<str>,
+    pub session_id: Option<Rc<str>>,
+    pub loader_id: Rc<str>,
+}
+
+impl Base {
+    pub fn of(frame: &FrameCapture) -> Base {
+        Base {
+            frame_id: Rc::from(frame.frame_id.as_str()),
+            session_id: frame.session_id.as_deref().map(Rc::from),
+            loader_id: Rc::from(frame.loader_id.as_str()),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ONode {
     pub kind: Kind,
     /// Chrome's role, as revalidation compares it.
-    pub raw_role: String,
-    pub role: String,
-    pub name: String,
+    pub raw_role: Rc<str>,
+    pub role: Rc<str>,
+    pub name: Rc<str>,
     /// Chrome's name, when `name` has a masked value replaced in it.
     pub raw_name: Option<String>,
     pub value: Option<String>,
@@ -67,9 +86,9 @@ pub struct ONode {
     pub actionable: bool,
     pub ref_: Option<String>,
     pub backend_node_id: Option<u64>,
-    pub frame_id: String,
-    pub session_id: Option<String>,
-    pub loader_id: String,
+    pub frame_id: Rc<str>,
+    pub session_id: Option<Rc<str>>,
+    pub loader_id: Rc<str>,
     pub url: Option<String>,
     pub note: Option<String>,
     pub site: Option<String>,
@@ -79,12 +98,12 @@ pub struct ONode {
 }
 
 impl ONode {
-    pub fn new(kind: Kind, raw_role: &str, role: &str, name: String, frame: &FrameCapture) -> Self {
+    pub fn new(kind: Kind, raw_role: &str, role: &str, name: String, base: &Base) -> Self {
         ONode {
             kind,
-            raw_role: raw_role.to_string(),
-            role: role.to_string(),
-            name,
+            raw_role: Rc::from(raw_role),
+            role: Rc::from(role),
+            name: Rc::from(name.as_str()),
             raw_name: None,
             value: None,
             masked: false,
@@ -92,9 +111,9 @@ impl ONode {
             actionable: false,
             ref_: None,
             backend_node_id: None,
-            frame_id: frame.frame_id.clone(),
-            session_id: frame.session_id.clone(),
-            loader_id: frame.loader_id.clone(),
+            frame_id: base.frame_id.clone(),
+            session_id: base.session_id.clone(),
+            loader_id: base.loader_id.clone(),
             url: None,
             note: None,
             site: None,
@@ -333,13 +352,13 @@ const MIN_SECRET_LENGTH: usize = 3;
 /// Masks the options of a select by the rule of select read-backs.
 fn mask_options(arena: &mut Arena, nodes: &[NodeId], sensitive_select: bool) {
     for &n in nodes {
-        if OPTION_ROLES.contains(&arena.get(n).raw_role.as_str()) {
+        if OPTION_ROLES.contains(&arena.get(n).raw_role.as_ref()) {
             let name = arena.get(n).name.clone();
             if !name.is_empty()
                 && is_sensitive_label(&OptionFacts { index: 0, value: "", label: &name }, sensitive_select)
             {
                 let node = arena.get_mut(n);
-                node.name = MASK.to_string();
+                node.name = Rc::from(MASK);
                 node.masked = true;
                 node.note = Some("masked".to_string());
                 node.actionable = false;
@@ -388,10 +407,10 @@ pub fn complete_field_facts(frame: &FrameCapture, doc: Option<&LayoutDocument>) 
             id,
             FieldFacts {
                 tag: el.tag.clone(),
-                field_type: el.attrs.get("type").map(|t| t.to_lowercase()),
-                autocomplete: el.attrs.get("autocomplete").map(|a| a.to_lowercase()),
-                name: el.attrs.get("name").cloned(),
-                id: el.attrs.get("id").cloned(),
+                field_type: crate::layout::pairs_get(&el.attrs, "type").map(|t| t.to_lowercase()),
+                autocomplete: crate::layout::pairs_get(&el.attrs, "autocomplete").map(|a| a.to_lowercase()),
+                name: crate::layout::pairs_get(&el.attrs, "name").map(str::to_string),
+                id: crate::layout::pairs_get(&el.attrs, "id").map(str::to_string),
             },
         );
     }
@@ -401,6 +420,7 @@ pub fn complete_field_facts(frame: &FrameCapture, doc: Option<&LayoutDocument>) 
 struct ConvertCtx<'a> {
     by_id: HashMap<&'a str, &'a AXNode>,
     frame: &'a FrameCapture,
+    base: Base,
     fields: &'a HashMap<u64, FieldFacts>,
     secrets: Vec<String>,
 }
@@ -446,7 +466,7 @@ fn convert(ctx: &mut ConvertCtx, arena: &mut Arena, stats: &mut TreeStats, id: &
         if text.is_empty() {
             return Vec::new();
         }
-        let mut out = ONode::new(Kind::Text, raw, "text", text, ctx.frame);
+        let mut out = ONode::new(Kind::Text, raw, "text", text, &ctx.base.clone());
         out.backend_node_id = node.backend_dom_node_id;
         return vec![arena.add(out)];
     }
@@ -477,7 +497,7 @@ fn convert(ctx: &mut ConvertCtx, arena: &mut Arena, stats: &mut TreeStats, id: &
         if text.is_empty() {
             return Vec::new();
         }
-        let mut out = ONode::new(Kind::Text, raw, "text", text, ctx.frame);
+        let mut out = ONode::new(Kind::Text, raw, "text", text, &ctx.base.clone());
         out.backend_node_id = node.backend_dom_node_id;
         return vec![arena.add(out)];
     }
@@ -490,7 +510,7 @@ fn convert(ctx: &mut ConvertCtx, arena: &mut Arena, stats: &mut TreeStats, id: &
         .flat_map(|c| convert(ctx, arena, stats, c, depth + 1))
         .collect();
     let states = states_of(node, raw);
-    let mut out = ONode::new(Kind::Element, raw, &display_role(raw), name, ctx.frame);
+    let mut out = ONode::new(Kind::Element, raw, &display_role(raw), name, &ctx.base.clone());
     out.actionable = actionable;
     out.backend_node_id = node.backend_dom_node_id;
     out.states = states;
@@ -534,7 +554,7 @@ fn convert(ctx: &mut ConvertCtx, arena: &mut Arena, stats: &mut TreeStats, id: &
         if !out.name.is_empty()
             && is_sensitive_label(&OptionFacts { index: 0, value: "", label: &out.name.clone() }, false)
         {
-            out.name = MASK.to_string();
+            out.name = Rc::from(MASK);
             out.masked = true;
             out.note = Some("masked".to_string());
             out.actionable = false;
@@ -546,14 +566,14 @@ fn convert(ctx: &mut ConvertCtx, arena: &mut Arena, stats: &mut TreeStats, id: &
         mask_options(arena, &children, sensitive);
     }
     if raw == "row" && out.name.is_empty() {
-        out.name = utf16_take(&clean_text(&collect_text(arena, &children)), 120);
+        out.name = Rc::from(utf16_take(&clean_text(&collect_text(arena, &children)), 120).as_str());
     }
     // A value masked inside this element, or its own, is replaced in its name too.
     let inside: Vec<String> = ctx.secrets[before..].iter().filter(|s| out.name.contains(s.as_str())).cloned().collect();
     if !inside.is_empty() {
-        out.raw_name = Some(out.name.clone());
+        out.raw_name = Some(out.name.to_string());
         for secret in &inside {
-            out.name = out.name.split(secret.as_str()).collect::<Vec<_>>().join(MASK);
+            out.name = Rc::from(out.name.split(secret.as_str()).collect::<Vec<_>>().join(MASK).as_str());
         }
     }
     out.children = children;
@@ -584,13 +604,13 @@ pub fn collect_text(arena: &Arena, nodes: &[NodeId]) -> String {
     fn walk(arena: &Arena, n: NodeId, parts: &mut Vec<String>) {
         let node = arena.get(n);
         if node.kind == Kind::Text {
-            parts.push(node.name.clone());
+            parts.push(node.name.to_string());
         } else if !node.children.is_empty() {
             for &c in &node.children {
                 walk(arena, c, parts);
             }
         } else if !node.name.is_empty() {
-            parts.push(node.name.clone());
+            parts.push(node.name.to_string());
         }
     }
     for &n in nodes {
@@ -611,9 +631,9 @@ fn scrub_names(arena: &mut Arena, nodes: &[NodeId], secrets: &[String]) {
             }
             let node = arena.get_mut(n);
             if node.raw_name.is_none() {
-                node.raw_name = Some(node.name.clone());
+                node.raw_name = Some(node.name.to_string());
             }
-            node.name = node.name.split(secret.as_str()).collect::<Vec<_>>().join(MASK);
+            node.name = Rc::from(node.name.split(secret.as_str()).collect::<Vec<_>>().join(MASK).as_str());
         }
         stack.extend_from_slice(&arena.get(n).children);
     }
@@ -627,7 +647,7 @@ pub fn build_frame_tree(
     stats: &mut TreeStats,
 ) -> Vec<NodeId> {
     let by_id: HashMap<&str, &AXNode> = frame.nodes.iter().map(|n| (n.node_id.as_str(), n)).collect();
-    let mut ctx = ConvertCtx { by_id, frame, fields, secrets: Vec::new() };
+    let mut ctx = ConvertCtx { by_id, frame, base: Base::of(frame), fields, secrets: Vec::new() };
     let root = frame
         .nodes
         .iter()
@@ -640,7 +660,8 @@ pub fn build_frame_tree(
     let with_digit: Vec<String> =
         ctx.secrets.iter().filter(|s| s.chars().any(|c| c.is_ascii_digit())).cloned().collect();
     scrub_names(arena, &tree, &with_digit);
-    dedupe_text(arena, &tree, &[])
+    let mut ancestors: Vec<String> = Vec::new();
+    dedupe_text(arena, &tree, &mut ancestors)
 }
 
 fn norm(s: &str) -> String {
@@ -653,8 +674,9 @@ fn has_letter_or_number(s: &str) -> bool {
     s.chars().any(|c| c.is_alphabetic() || c.is_numeric())
 }
 
-/// Drops text that only repeats a name.
-fn dedupe_text(arena: &mut Arena, nodes: &[NodeId], ancestor_names: &[String]) -> Vec<NodeId> {
+/// Drops text that only repeats a name. The ancestor name list is pushed and popped in place: cloning it per
+/// node made deep trees quadratic.
+fn dedupe_text(arena: &mut Arena, nodes: &[NodeId], ancestor_names: &mut Vec<String>) -> Vec<NodeId> {
     let sibling_names: HashSet<String> = nodes
         .iter()
         .filter(|&&n| arena.get(n).kind == Kind::Element && !arena.get(n).name.is_empty())
@@ -681,13 +703,15 @@ fn dedupe_text(arena: &mut Arena, nodes: &[NodeId], ancestor_names: &[String]) -
             }
             continue;
         }
-        let names: Vec<String> = if node.name.is_empty() {
-            ancestor_names.to_vec()
-        } else {
-            [ancestor_names, &[norm(&node.name)]].concat()
-        };
+        let pushed = !node.name.is_empty();
+        if pushed {
+            ancestor_names.push(norm(&node.name));
+        }
         let node_children = node.children.clone();
-        let children = dedupe_text(arena, &node_children, &names);
+        let children = dedupe_text(arena, &node_children, ancestor_names);
+        if pushed {
+            ancestor_names.pop();
+        }
         let copy = arena.copy(n);
         arena.get_mut(copy).children = children;
         out.push(copy);
@@ -774,7 +798,7 @@ pub fn stitch_frames(arena: &mut Arena, capture: &Capture) -> Stitched {
     fn index_owners(arena: &Arena, nodes: &[NodeId], owners: &mut HashMap<String, NodeId>) {
         for &n in nodes {
             let node = arena.get(n);
-            if node.raw_role == "Iframe" && node.backend_node_id.map_or(false, |id| id != 0) {
+            if node.raw_role.as_ref() == "Iframe" && node.backend_node_id.map_or(false, |id| id != 0) {
                 owners.insert(format!("{}|{}", node.frame_id, node.backend_node_id.unwrap()), n);
             }
             index_owners(arena, &node.children, owners);
@@ -967,11 +991,11 @@ pub fn interactive_only(arena: &mut Arena, nodes: &[NodeId]) -> Vec<NodeId> {
         let node_role = node.role.clone();
         let node_name = node.name.clone();
         let children = interactive_only(arena, &node_children);
-        if node_actionable || node_role == "heading" {
+        if node_actionable || node_role.as_ref() == "heading" {
             let copy = arena.copy(n);
             arena.get_mut(copy).children = children;
             out.push(copy);
-        } else if !children.is_empty() && (LANDMARKS.contains(&node_role.as_str()) || !node_name.is_empty()) {
+        } else if !children.is_empty() && (LANDMARKS.contains(&node_role.as_ref()) || !node_name.is_empty()) {
             let copy = arena.copy(n);
             arena.get_mut(copy).children = children;
             out.push(copy);
@@ -996,7 +1020,7 @@ pub fn render_line(arena: &Arena, n: NodeId) -> String {
     }
     let mut line = match &node.ref_ {
         Some(ref_) => format!("[{ref_}] {}", node.role),
-        None => node.role.clone(),
+        None => node.role.to_string(),
     };
     if !node.name.is_empty() {
         line.push(' ');

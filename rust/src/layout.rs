@@ -111,6 +111,13 @@ pub struct RawSnapshot {
     pub strings: Vec<String>,
 }
 
+/// Attribute and style lists, small and scanned linearly: a per-node HashMap was the decode hotspot.
+pub type Pairs = Vec<(String, String)>;
+
+pub fn pairs_get<'a>(pairs: &'a Pairs, key: &str) -> Option<&'a str> {
+    pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct LayoutNode {
     pub index: usize,
@@ -118,12 +125,12 @@ pub struct LayoutNode {
     /// Parent snapshot index, -1 for none.
     pub parent: i64,
     pub tag: String,
-    pub attrs: HashMap<String, String>,
+    pub attrs: Pairs,
     /// Document coordinates in CSS pixels; None when the node has no layout box.
     pub bounds: Option<Rect>,
     /// The client rect (inside the border), relative to the border box; None without a box.
     pub client: Option<Rect>,
-    pub styles: HashMap<String, String>,
+    pub styles: Pairs,
     pub clickable: bool,
     pub scrollable: bool,
     pub checked: bool,
@@ -222,8 +229,7 @@ impl LayoutDocument {
             .by_index
             .get(root)
             .and_then(Option::as_ref)
-            .and_then(|n| n.attrs.get("role"))
-            .map(String::as_str);
+            .and_then(|n| pairs_get(&n.attrs, "role"));
         if UNQUOTED.contains(&name.as_str()) || role == Some("option") {
             return String::new();
         }
@@ -309,20 +315,20 @@ pub fn decode_snapshot(snapshot: &RawSnapshot, scale: f64) -> Vec<LayoutDocument
                 if node_type.get(i) != Some(&1) {
                     continue;
                 }
-                let mut attrs: HashMap<String, String> = HashMap::new();
+                let mut attrs: Pairs = Vec::new();
                 if let Some(list) = n.attributes.get(i) {
                     let mut a = 0;
                     while a + 1 < list.len() {
-                        attrs.insert(str_at(list[a]).to_lowercase(), str_at(list[a + 1]).to_string());
+                        attrs.push((str_at(list[a]).to_lowercase(), str_at(list[a + 1]).to_string()));
                         a += 2;
                     }
                 }
                 let li = layout_of.get(&(i as i64)).copied();
-                let mut styles: HashMap<String, String> = HashMap::new();
+                let mut styles: Pairs = Vec::new();
                 if let Some(li) = li {
                     for (k, name) in LAYOUT_STYLES.iter().enumerate() {
                         let value = doc.layout.styles.get(li).and_then(|s| s.get(k)).copied().unwrap_or(-1);
-                        styles.insert(name.to_string(), str_at(value).to_string());
+                        styles.push((name.to_string(), str_at(value).to_string()));
                     }
                 }
                 let client = li.and_then(|li| doc.layout.client_rects.as_ref()?.get(li)).map(|v| rect_of(v));
@@ -337,8 +343,8 @@ pub fn decode_snapshot(snapshot: &RawSnapshot, scale: f64) -> Vec<LayoutDocument
                 };
                 let overflow_styles = format!(
                     "{} {}",
-                    styles.get("overflow-x").map_or("", String::as_str),
-                    styles.get("overflow-y").map_or("", String::as_str)
+                    pairs_get(&styles, "overflow-x").unwrap_or(""),
+                    pairs_get(&styles, "overflow-y").unwrap_or("")
                 );
                 let scrollable =
                     overflowing && (overflow_styles.contains("auto") || overflow_styles.contains("scroll"));
@@ -407,9 +413,9 @@ pub fn is_rendered(node: &LayoutNode) -> bool {
     let h = bounds[3];
     w > 0.0
         && h > 0.0
-        && node.styles.get("visibility").map_or("", String::as_str) != "hidden"
-        && node.styles.get("display").map_or("", String::as_str) != "none"
-        && node.styles.get("opacity").map_or("", String::as_str) != "0"
+        && pairs_get(&node.styles, "visibility").unwrap_or("") != "hidden"
+        && pairs_get(&node.styles, "display").unwrap_or("") != "none"
+        && pairs_get(&node.styles, "opacity").unwrap_or("") != "0"
 }
 
 const NATIVE_CONTROLS: [&str; 4] = ["button", "select", "textarea", "summary"];
@@ -418,7 +424,7 @@ const NATIVE_CONTROLS: [&str; 4] = ["button", "select", "textarea", "summary"];
 /// attributes as written, and the text digests of a field's labels, sorted. Fields separated by U+001F.
 pub fn name_sources(doc: &LayoutDocument, node: &LayoutNode, children: &[Vec<usize>]) -> String {
     let attrs = ["aria-label", "aria-labelledby", "title"]
-        .map(|a| node.attrs.get(a).cloned().unwrap_or_default())
+        .map(|a| pairs_get(&node.attrs, a).unwrap_or("").to_string())
         .to_vec();
     let mut labelled: Vec<String> = if ["input", "select", "textarea"].contains(&node.tag.as_str()) {
         labels_of(doc, node).iter().map(|l| doc.digest(l.index, 80, children)).collect()
@@ -434,10 +440,10 @@ pub fn is_native_control(node: &LayoutNode) -> bool {
     if NATIVE_CONTROLS.contains(&node.tag.as_str()) {
         return true;
     }
-    if node.tag == "a" && node.attrs.contains_key("href") {
+    if node.tag == "a" && pairs_get(&node.attrs, "href").is_some() {
         return true;
     }
-    node.tag == "input" && node.attrs.get("type").map_or("", String::as_str) != "hidden"
+    node.tag == "input" && pairs_get(&node.attrs, "type").unwrap_or("") != "hidden"
 }
 
 /// JS `Number(x)`: whitespace-trimmed, empty is 0.
@@ -458,10 +464,12 @@ pub fn layout_signal(node: &LayoutNode, parent: Option<&LayoutNode>) -> Option<&
     if is_native_control(node) {
         return Some("native control");
     }
-    if node.attrs.contains_key("contenteditable") && node.attrs.get("contenteditable").map_or("", String::as_str) != "false" {
-        return Some("contenteditable");
+    if let Some(contenteditable) = pairs_get(&node.attrs, "contenteditable") {
+        if contenteditable != "false" {
+            return Some("contenteditable");
+        }
     }
-    if let Some(tabindex) = node.attrs.get("tabindex") {
+    if let Some(tabindex) = pairs_get(&node.attrs, "tabindex") {
         let n = js_number(tabindex);
         if n.is_finite() && n >= 0.0 {
             return Some("tabindex");
@@ -470,8 +478,8 @@ pub fn layout_signal(node: &LayoutNode, parent: Option<&LayoutNode>) -> Option<&
     if node.clickable {
         return Some("click listener");
     }
-    if node.styles.get("cursor").map_or("", String::as_str) == "pointer"
-        && parent.and_then(|p| p.styles.get("cursor")).map_or("", String::as_str) != "pointer"
+    if pairs_get(&node.styles, "cursor").unwrap_or("") == "pointer"
+        && parent.and_then(|p| pairs_get(&p.styles, "cursor")).unwrap_or("") != "pointer"
     {
         return Some("pointer cursor");
     }
@@ -487,7 +495,7 @@ pub fn layout_role(node: &LayoutNode, signal: &str) -> &'static str {
         return "scrollable";
     }
     match node.tag.as_str() {
-        "input" => match node.attrs.get("type").map_or("", String::as_str) {
+        "input" => match pairs_get(&node.attrs, "type").unwrap_or("") {
             "checkbox" => "checkbox",
             "radio" => "radio",
             _ => "textbox",
@@ -508,19 +516,13 @@ pub fn layout_role(node: &LayoutNode, signal: &str) -> &'static str {
 /// A short element description when a layout node has no text: tag, id and first classes.
 pub fn layout_hint(node: &LayoutNode) -> String {
     let mut out = node.tag.clone();
-    if let Some(id) = node.attrs.get("id") {
+    if let Some(id) = pairs_get(&node.attrs, "id") {
         if !id.is_empty() {
             out.push('#');
             out.push_str(id);
         }
     }
-    let classes: Vec<&str> = node
-        .attrs
-        .get("class")
-        .map_or("", String::as_str)
-        .split_whitespace()
-        .take(2)
-        .collect();
+    let classes: Vec<&str> = pairs_get(&node.attrs, "class").unwrap_or("").split_whitespace().take(2).collect();
     if !classes.is_empty() {
         out.push('.');
         out.push_str(&classes.join("."));
@@ -540,10 +542,10 @@ pub fn labels_of<'a>(doc: &'a LayoutDocument, input: &LayoutNode) -> Vec<&'a Lay
         }
         p = node.parent;
     }
-    if let Some(id) = input.attrs.get("id") {
+    if let Some(id) = pairs_get(&input.attrs, "id") {
         if !id.is_empty() {
             for node in doc.by_index.iter().flatten() {
-                if node.tag == "label" && node.attrs.get("for") == Some(id) && !out.iter().any(|o| o.index == node.index)
+                if node.tag == "label" && pairs_get(&node.attrs, "for") == Some(id) && !out.iter().any(|o| o.index == node.index)
                 {
                     out.push(node);
                 }

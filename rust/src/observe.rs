@@ -64,7 +64,7 @@ fn js_round(v: f64) -> i64 {
 fn find_scope(arena: &Arena, nodes: &[NodeId], frame_id: &str, backend_node_id: u64) -> Option<NodeId> {
     for &n in nodes {
         let node = arena.get(n);
-        if node.frame_id == frame_id && node.backend_node_id == Some(backend_node_id) {
+        if node.frame_id.as_ref() == frame_id && node.backend_node_id == Some(backend_node_id) {
             return Some(n);
         }
         if let Some(inner) = find_scope(arena, &node.children, frame_id, backend_node_id) {
@@ -90,12 +90,12 @@ pub fn build_observation(
         let n = arena.get(node);
         let container = ancestors.iter().rev().find(|&&a| {
             let an = arena.get(a);
-            RECORD_ROLES.contains(&an.role.as_str())
+            RECORD_ROLES.contains(&an.role.as_ref())
                 && an.backend_node_id.is_some()
                 && an.frame_id == n.frame_id
         });
         if let Some(&container) = container {
-            let doc = docs.get(&n.frame_id);
+            let doc = docs.get(n.frame_id.as_ref());
             let layout_node = doc
                 .and_then(|d| d.by_backend_id.get(&container_backend(arena, container)))
                 .and_then(|&i| doc?.by_index.get(i))
@@ -111,8 +111,8 @@ pub fn build_observation(
         registry.assign(
             capture.tab_id,
             n.session_id.as_deref(),
-            &n.frame_id,
-            &n.loader_id,
+            n.frame_id.as_ref(),
+            n.loader_id.as_ref(),
             n.backend_node_id.unwrap_or(0),
         )
     });

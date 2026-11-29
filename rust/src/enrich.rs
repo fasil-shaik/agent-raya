@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use crate::capture::FrameCapture;
 use crate::layout::{
     children_of, is_native_control, is_rendered, labels_of, layout_hint, layout_role, layout_signal, name_sources,
-    LayoutDocument, LayoutNode,
+    pairs_get, LayoutDocument, LayoutNode,
 };
-use crate::outline::{Arena, Kind, LayoutMark, NodeId, ONode};
+use crate::outline::{Arena, Base, Kind, LayoutMark, NodeId, ONode};
 
 #[derive(Debug, Default)]
 pub struct EnrichStats {
@@ -28,7 +28,7 @@ fn holds_value(node: &LayoutNode) -> bool {
         return true;
     }
     node.tag == "input"
-        && !NO_VALUE_TYPES.contains(&node.attrs.get("type").map_or("", String::as_str).to_lowercase().as_str())
+        && !NO_VALUE_TYPES.contains(&pairs_get(&node.attrs, "type").unwrap_or("").to_lowercase().as_str())
 }
 
 /// Whether the layout node `inner` is `outer` or inside it, in the light DOM of one document.
@@ -124,6 +124,7 @@ pub fn enrich_frame(
         }
     }
     let mut ctx = Ctx { doc, children, by_backend, actionable };
+    let base = Base::of(frame);
     let mut roots = roots;
 
     // The children list of a parent: the roots list for the virtual top node.
@@ -209,8 +210,8 @@ pub fn enrich_frame(
         }
         // A native checkbox or radio that is not rendered (display: none): promoted onto its visible label.
         if node.tag == "input"
-            && (node.attrs.get("type").map_or("", String::as_str) == "checkbox"
-                || node.attrs.get("type").map_or("", String::as_str) == "radio")
+            && (pairs_get(&node.attrs, "type").unwrap_or("") == "checkbox"
+                || pairs_get(&node.attrs, "type").unwrap_or("") == "radio")
             && node.bounds.is_none()
             && !ctx.by_backend.contains_key(&node.backend_node_id)
         {
@@ -219,10 +220,10 @@ pub fn enrich_frame(
             let name = doc.text(label.index, 120, &ctx.children);
             let mut created = ONode::new(
                 Kind::Element,
-                node.attrs.get("type").map_or("", String::as_str),
-                node.attrs.get("type").map_or("", String::as_str),
+                pairs_get(&node.attrs, "type").unwrap_or(""),
+                pairs_get(&node.attrs, "type").unwrap_or(""),
                 name,
-                frame,
+                &base,
             );
             created.states = vec![if node.checked { "checked" } else { "unchecked" }.to_string()];
             created.actionable = true;
@@ -269,15 +270,15 @@ pub fn enrich_frame(
                 .trim()
                 .to_string();
             first_non_empty(&[
-                node.attrs.get("aria-label").cloned(),
+                pairs_get(&node.attrs, "aria-label").map(str::to_string),
                 Some(labelled),
-                node.attrs.get("title").cloned(),
+                pairs_get(&node.attrs, "title").map(str::to_string),
             ])
         } else {
             first_non_empty(&[
                 Some(doc.text(node.index, 120, &ctx.children)),
-                node.attrs.get("aria-label").cloned(),
-                node.attrs.get("title").cloned(),
+                pairs_get(&node.attrs, "aria-label").map(str::to_string),
+                pairs_get(&node.attrs, "title").map(str::to_string),
             ])
         };
         if let Some(e) = existing {
@@ -291,14 +292,14 @@ pub fn enrich_frame(
                     names: name_sources(doc, node, &ctx.children),
                 });
                 if node_mut.name.is_empty() {
-                    node_mut.name = name;
+                    node_mut.name = std::rc::Rc::from(name.as_str());
                 }
                 ctx.actionable.insert(node.index);
                 stats.added += 1;
                 continue;
             }
         }
-        let mut created = ONode::new(Kind::Element, &format!("layout:{}", node.tag), layout_role(node, signal), name, frame);
+        let mut created = ONode::new(Kind::Element, &format!("layout:{}", node.tag), layout_role(node, signal), name, &base);
         created.actionable = true;
         created.backend_node_id = Some(node.backend_node_id);
         created.layout =

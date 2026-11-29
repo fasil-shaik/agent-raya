@@ -56,8 +56,8 @@ pub fn node_spans(
     ) -> Option<Span> {
         let node = arena.get(n);
         let mut span: Option<Span> = None;
-        let offset = offsets.get(&node.frame_id).copied();
-        let doc = docs.get(&node.frame_id);
+        let offset = offsets.get(node.frame_id.as_ref()).copied();
+        let doc = docs.get(node.frame_id.as_ref());
         let box_ = node
             .backend_node_id
             .and_then(|id| doc?.by_backend_id.get(&id))
