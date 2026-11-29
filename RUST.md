@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (24 `cargo test` tests, all green):
+Ported and tested (31 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -27,6 +27,18 @@ Ported and tested (24 `cargo test` tests, all green):
 - `src/outline_stats.rs` — `text_stats`, `diff_savings` (from `src/raya/outline-stats.ts`).
 - `src/token_log.rs` — `TokenLog` with totals, sanitize and JSON round-trip (from `src/raya/token-log.ts`).
 - `src/skills.rs` — the skill format and `parse_skill`/`parse_skills` validation (from `src/raya/skills.ts`).
+- The perception pipeline, end to end: `src/ax.rs` (AX tree types and cleaning), `src/capture.rs` (capture payload
+  types), `src/hash.rs` (FNV-1a fingerprints over UTF-16 units), `src/site.rs` (`site_of`), `src/masking.rs`
+  (sensitive-field detection and masking), `src/layout.rs` (DOMSnapshot decoding, text digests, layout signals),
+  `src/outline.rs` (the outline builder itself: frame trees, stitching, refs, rendering, budgets),
+  `src/enrich.rs` (tier-2 layout enrichment), `src/window.rs` (the viewport window and the distance budget),
+  `src/refs.rs` (ref assignment), `src/observe.rs` (`build_observation`).
+
+The outline builder is verified **byte-identical to the TypeScript original**: `rust/tests/oracle.rs` runs the
+Rust `build_observation` over the TypeScript test fixtures (`src/browser-control/core/__tests__/payloads/`) and
+compares header, body, notices, refs, status and frame counts against oracles dumped from the real TS
+implementation (`rust/oracles/*.json`) — 8 fixtures under the default options plus the bare (no layout),
+interactive, viewport, page and small-budget variants, 15 oracle comparisons in one test.
 
 Also verified: `cargo build --release --target wasm32-unknown-unknown` produces `raya.wasm`, so the core compiles
 for the browser. It has no exported functions yet; real bindings come with `wasm-bindgen` when the JS glue is
@@ -34,11 +46,9 @@ written.
 
 ## Not ported yet (the gaps)
 
-- The outline builder (`perception/outline.ts`, ~750 lines) and its fixtures — the biggest pure-logic piece left.
-- Capture, masking, enrichment and layout decoding (perception).
-- The JS glue itself: service worker, CDP capture, interaction, agent loop, LLM clients, panel UI. These never
-  become Rust; they call the WASM core.
-- The fixture-based diff test from TypeScript (needs the outline builder to generate outlines from captures).
+- The agent loop logic, LLM request/response handling, prompts and state (next: as WASM logic).
+- The JS glue itself: service worker, CDP capture, interaction, panel UI. These never become Rust; they call the
+  WASM core.
 
 ## Build and test
 

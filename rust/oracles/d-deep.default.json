@@ -1,0 +1,17 @@
+{
+  "header": "Deep nesting (1500) · http://localhost:8787/d-deep.html?depth=1500 · viewport 0–757 of 757 px",
+  "body": "heading \"Deep nesting\" (level 1)\n[e1] button \"Top button\"\n[e2] clickable \"Bottom button\"",
+  "notices": [
+    "… 1 part of the page is nested deeper than 256 levels: only controls the layout snapshot finds there are listed, under the deepest element shown."
+  ],
+  "refs": [
+    "e1",
+    "e2"
+  ],
+  "status": "complete",
+  "frames": {
+    "captured": 1,
+    "skipped": 0,
+    "failed": 0
+  }
+}

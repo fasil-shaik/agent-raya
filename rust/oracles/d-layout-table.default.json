@@ -1,0 +1,18 @@
+{
+  "header": "Layout table · http://localhost:8787/d-layout-table.html · viewport 0–757 of 757 px",
+  "body": "[e1] link \"Top\"\n[e2] link \"new\"\n[e3] link \"past\"\n[e4] link \"ask\"\n[e5] link \"login\"\ntext \"Stories from today\"",
+  "notices": [],
+  "refs": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+  ],
+  "status": "complete",
+  "frames": {
+    "captured": 1,
+    "skipped": 0,
+    "failed": 0
+  }
+}

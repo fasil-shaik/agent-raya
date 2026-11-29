@@ -6,8 +6,19 @@
 //! chrome.debugger, clicking, the agent loop, LLM clients, the panel UI) are JavaScript glue that calls into this
 //! core; see RUST.md at the repo root for the architecture and the porting status.
 
+pub mod ax;
+pub mod capture;
 pub mod diff;
+pub mod enrich;
+pub mod hash;
+pub mod layout;
+pub mod masking;
+pub mod observe;
+pub mod outline;
 pub mod outline_stats;
+pub mod refs;
+pub mod site;
 pub mod skills;
 pub mod token_log;
 pub mod tokens;
+pub mod window;

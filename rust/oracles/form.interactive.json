@@ -1,0 +1,48 @@
+{
+  "header": "Observation form · http://localhost:8787/form.html · viewport 0–757 of 757 px",
+  "body": "navigation \"Main\"\n  [e1] link \"Home\"\n  [e2] link \"Form\"\nmain\n  heading \"Observation form\" (level 1)\n  form\n    [e3] textbox \"Full name\" (required) = \"Ada Lovelace\"\n    [e4] textbox \"Email\" (readonly) = \"ada@example.test\"\n    [e5] textbox \"Password\" = \"••••••\" (masked)\n    [e6] textbox \"Card number\" = \"••••••\" (masked)\n    [e7] textbox \"Security code\" = \"••••••\" (masked)\n    [e8] textbox \"One-time code\" = \"••••••\" (masked)\n    [e9] combobox \"Status\" (collapsed) = \"Overdue\"\n    [e10] checkbox \"Overdue only\" (checked)\n    [e11] checkbox \"Include archived\" (unchecked)\n    group \"Plan\"\n      [e12] radio \"Free\" (unchecked)\n      [e13] radio \"Pro\" (checked)\n    [e14] switch \"Notifications\" (checked)\n    [e15] slider \"Volume\" = \"7\"\n    [e16] textbox \"Notes\" = \"First line\\nSecond line\"\n    [e17] textbox \"Rich editor\" = \"Rich text\"\n    [e18] button \"More options\" (collapsed)\n    [e19] button \"Bold\" (pressed)\n    [e20] button \"Save\" (disabled)\n  tablist \"Views\"\n    [e21] tab \"Table\" (selected)\n    [e22] tab \"Chart\"\n  heading \"Invoices\" (level 2)\n  table \"Invoice list\"\n    row \"INV-1042 Acme Corp Delete\"\n      [e23] link \"INV-1042\"\n      [e24] button \"Delete\"\n    row \"INV-1043 Globex Delete\"\n      [e25] link \"INV-1043\"\n      [e26] button \"Delete\"\n  [e27] summary \"Shipping details\" (collapsed)\n  [e28] generic \"Custom card\"\n  [e29] iframe \"Embedded\"\n    [e30] textbox \"Coupon\" = \"SPRING\"\n    [e31] button \"Apply\"\n  [e32] iframe \"Tiny\" (not captured: smaller than 10×10 px)",
+  "notices": [
+    "… 1 frame not captured: smaller than 10×10 px.",
+    "… 1 frame not captured: not rendered."
+  ],
+  "refs": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e18",
+    "e19",
+    "e20",
+    "e21",
+    "e22",
+    "e23",
+    "e24",
+    "e25",
+    "e26",
+    "e27",
+    "e28",
+    "e29",
+    "e30",
+    "e31",
+    "e32"
+  ],
+  "status": "partial",
+  "frames": {
+    "captured": 2,
+    "skipped": 2,
+    "failed": 0
+  }
+}

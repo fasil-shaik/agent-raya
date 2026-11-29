@@ -1,0 +1,38 @@
+{
+  "header": "Long page · http://localhost:8787/d-long.html · viewport 0–757 of 3585 px",
+  "body": "heading \"Long page\" (level 1)\ntext \"120 items, each 29 px tall: about 3,500 px, several viewports.\"\nlist\n  listitem\n    text \"Item 1: a moderately long description so that the outline grows quickly\"\n    [e1] button \"Open 1\"\n  listitem\n    text \"Item 2: a moderately long description so that the outline grows quickly\"\n    [e2] button \"Open 2\"\n  listitem\n    text \"Item 3: a moderately long description so that the outline grows quickly\"\n    [e3] button \"Open 3\"\n  listitem\n    text \"Item 4: a moderately long description so that the outline grows quickly\"\n    [e4] button \"Open 4\"\n  listitem\n    text \"Item 5: a moderately long description so that the outline grows quickly\"\n    [e5] button \"Open 5\"\n  listitem\n    text \"Item 6: a moderately long description so that the outline grows quickly\"\n    [e6] button \"Open 6\"\n  listitem\n    text \"Item 7: a moderately long description so that the outline grows quickly\"\n    [e7] button \"Open 7\"\n  listitem\n    text \"Item 8: a moderately long description so that the outline grows quickly\"\n    [e8] button \"Open 8\"\n  listitem\n    text \"Item 9: a moderately long description so that the outline grows quickly\"\n    [e9] button \"Open 9\"\n  listitem\n    text \"Item 10: a moderately long description so that the outline grows quickly\"\n    [e10] button \"Open 10\"\n  listitem\n    text \"Item 11: a moderately long description so that the outline grows quickly\"\n    [e11] button \"Open 11\"\n  listitem\n    text \"Item 12: a moderately long description so that the outline grows quickly\"\n    [e12] button \"Open 12\"\n  listitem\n    text \"Item 13: a moderately long description so that the outline grows quickly\"\n    [e13] button \"Open 13\"\n  listitem\n    text \"Item 14: a moderately long description so that the outline grows quickly\"\n    [e14] button \"Open 14\"\n  listitem\n    text \"Item 15: a moderately long description so that the outline grows quickly\"\n    [e15] button \"Open 15\"\n  listitem\n    text \"Item 16: a moderately long description so that the outline grows quickly\"\n    [e16] button \"Open 16\"\n  listitem\n    text \"Item 17: a moderately long description so that the outline grows quickly\"\n    [e17] button \"Open 17\"\n  listitem\n    text \"Item 18: a moderately long description so that the outline grows quickly\"\n    [e18] button \"Open 18\"\n  listitem\n    text \"Item 19: a moderately long description so that the outline grows quickly\"\n    [e19] button \"Open 19\"\n  listitem\n    text \"Item 20: a moderately long description so that the outline grows quickly\"\n    [e20] button \"Open 20\"\n  listitem\n    text \"Item 21: a moderately long description so that the outline grows quickly\"\n    [e21] button \"Open 21\"\n  listitem\n    text \"Item 22: a moderately long description so that the outline grows quickly\"\n    [e22] button \"Open 22\"\n  listitem\n    text \"Item 23: a moderately long description so that the outline grows quickly\"\n    [e23] button \"Open 23\"\n  listitem",
+  "notices": [
+    "… 97 more actionable elements below the viewport. Scroll down, or use window \"page\" or find."
+  ],
+  "refs": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e18",
+    "e19",
+    "e20",
+    "e21",
+    "e22",
+    "e23"
+  ],
+  "status": "complete",
+  "frames": {
+    "captured": 1,
+    "skipped": 0,
+    "failed": 0
+  }
+}

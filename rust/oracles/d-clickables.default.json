@@ -1,0 +1,20 @@
+{
+  "header": "Non-semantic clickables · http://localhost:8787/d-clickables.html · viewport 0–757 of 757 px",
+  "body": "heading \"Non-semantic clickables\" (level 1)\n[e1] clickable \"Open settings ›\"\n[e2] clickable (div#icon-only.icon)\n[e3] clickable \"Filter: open\"\n[e4] checkbox \"I accept the terms\" (unchecked)\n[e5] link \"terms\"\n[e6] checkbox \"Newsletter\" (unchecked) (hidden input, acted on through its label)\n[e7] scrollable \"Line 1 Line 2 Line 3 Line 4 Line 5 Line 6\"\ntext \"clicks:\"",
+  "notices": [],
+  "refs": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7"
+  ],
+  "status": "complete",
+  "frames": {
+    "captured": 1,
+    "skipped": 0,
+    "failed": 0
+  }
+}

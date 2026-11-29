@@ -1,0 +1,24 @@
+{
+  "header": "(untitled) · about:blank · viewport 2400–2957 of 6000 px",
+  "body": "[e11] button \"Button at 2000\"\n[e12] button \"Button at 2200\"\n[e13] button \"Button at 2400\"\n[e14] button \"Button at 2600\"\n[e15] button \"Button at 2800\"\n[e16] button \"Button at 3000\"\n[e17] button \"Button at 3200\"\n[e18] button \"Button at 3400\"",
+  "notices": [
+    "… 10 more actionable elements above the window. Scroll up, or use window \"page\" or find.",
+    "… 12 more actionable elements below the window. Scroll down, or use window \"page\" or find."
+  ],
+  "refs": [
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e15",
+    "e16",
+    "e17",
+    "e18"
+  ],
+  "status": "complete",
+  "frames": {
+    "captured": 1,
+    "skipped": 0,
+    "failed": 0
+  }
+}
