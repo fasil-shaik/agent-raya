@@ -1,0 +1,13 @@
+//! Agent Raya core, Rust port.
+//!
+//! This crate is the Rust rewrite of Raya's pure logic: the snapshot diff machinery, the token accounting, the
+//! session token log and the skills format. It is deliberately free of browser APIs so it builds natively (for
+//! tests) and to `wasm32-unknown-unknown` (for the extension). The browser-facing parts (capture over
+//! chrome.debugger, clicking, the agent loop, LLM clients, the panel UI) are JavaScript glue that calls into this
+//! core; see RUST.md at the repo root for the architecture and the porting status.
+
+pub mod diff;
+pub mod outline_stats;
+pub mod skills;
+pub mod token_log;
+pub mod tokens;
