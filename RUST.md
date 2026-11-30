@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (31 `cargo test` tests, all green):
+Ported and tested (66 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -49,6 +49,25 @@ written.
   failure into `LlmError` and the Rust logic decides.
 - `src/llm_overflow.rs` — context-overflow detection and stated context limits from `llm/overflow.ts`, same 19
   wordings plus the 413 rule.
+- The agent's context machinery, the pure logic of what a request is built from:
+  - `src/store_types.rs` — the stored conversation shapes (`Entry`, `MessagePart`, `StoredMessage`, the ledger
+    line, usage) with the same JSON field names and `type` tags, from `store/types.ts`.
+  - `src/records.rs` — the note label and `open_calls`, plus `stored_result` (from `agent/records.ts`).
+  - `src/text.rs` — `quote`, `defuse` and `cut_text` (from `browser-control/core/text.ts`), with JS string
+    semantics (UTF-16 lengths and slices) so output is byte-identical.
+  - `src/context.rs` — `message_entries`, `group_results`, `to_model_messages`, `context_chars` (from
+    `agent/context.ts`): elisions applied, results kept with their reply, one wire message per role, the
+    files/screenshots cap and the vision rule.
+  - `src/elision.rs` — the request thresholds and step 1 of context management (`plan_elision`, `elide_text`,
+    stubs), from `agent/elision.ts`.
+  - `src/compaction.rs` — steps 2 and 3's pure parts: units, the action ledger (`ledger_lines`), merging
+    (`merge_ledger`), rendering, `apply_compaction`, `plan_compaction`, result cutting, from
+    `agent/compaction.ts`. The summary call and the store writes stay in the glue.
+  - `src/llm_profile.rs` — the output-limit constants and `request_output_limit` (from `llm/catalogue.ts` and
+    `llm/profiles.ts`); the catalogue's model rows and `resolveProfile` are a later chunk.
+  The tests translate the TypeScript suites (`context.test.ts`, `elision.test.ts`, `compaction.test.ts`,
+  `records.test.ts`) case for case: same scenarios, same expected values. Store I/O (IndexedDB) and the model
+  calls in those suites stay TypeScript-side, so the loop-level integration tests are not ported.
 
 ## Speed: Rust vs TypeScript
 
@@ -77,9 +96,10 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
 
 ## Not ported yet (the gaps)
 
-- The agent loop logic, LLM request/response handling, prompts and state (next: as WASM logic).
-- The JS glue itself: service worker, CDP capture, interaction, panel UI. These never become Rust; they call the
-  WASM core.
+- The model catalogue rows and `resolveProfile`, the prompts, the stream-turn retry/fallback decisions
+  (`llm/stream.ts`), the run guards and the agent loop's remaining pure logic.
+- The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
+  never become Rust; they call the WASM core.
 
 ## Build and test
 
