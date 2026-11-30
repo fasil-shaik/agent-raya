@@ -26,13 +26,13 @@ pub fn ratio_for(window: i64) -> f64 {
 
 /// Past this the request cannot be sent: the window less the output limit counted (at most a quarter).
 pub fn hard_limit(profile: &ModelProfile, window: Option<i64>) -> i64 {
-    let window = window.unwrap_or(profile.context_window);
-    window - request_output_limit(profile).min(window / 4)
+    let window = window.unwrap_or(profile.context_window as i64);
+    window - (request_output_limit(profile) as i64).min(window / 4)
 }
 
 /// `min(ratio × window, window − output limit)`, in tokens.
 pub fn context_threshold(profile: &ModelProfile, window: Option<i64>) -> i64 {
-    let window = window.unwrap_or(profile.context_window);
+    let window = window.unwrap_or(profile.context_window as i64);
     ((ratio_for(window) * window as f64).floor() as i64).min(hard_limit(profile, Some(window)))
 }
 
@@ -277,6 +277,7 @@ mod tests {
             vision: false,
             reasoning: None,
             count_factor: None,
+            wire: None,
         };
         assert_eq!(hard_limit(&small, None), 16_384 - 4_096);
         assert_eq!(

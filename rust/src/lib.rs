@@ -8,6 +8,7 @@
 //! core; see RUST.md at the repo root for the architecture and the porting status.
 
 pub mod ax;
+pub mod catalogue;
 pub mod capture;
 pub mod compaction;
 pub mod context;

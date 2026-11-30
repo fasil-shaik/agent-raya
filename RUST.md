@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (66 `cargo test` tests, all green):
+Ported and tested (88 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -64,7 +64,18 @@ written.
     (`merge_ledger`), rendering, `apply_compaction`, `plan_compaction`, result cutting, from
     `agent/compaction.ts`. The summary call and the store writes stay in the glue.
   - `src/llm_profile.rs` — the output-limit constants and `request_output_limit` (from `llm/catalogue.ts` and
-    `llm/profiles.ts`); the catalogue's model rows and `resolveProfile` are a later chunk.
+    `llm/profiles.ts`).
+- The model catalogue and profiles, the facts every model decision comes from:
+  - `src/catalogue.rs` — all 79 catalogue rows (id, match regex, since ranges, family and per-kind scoping,
+    window, vision, reasoning support, effort-to-wire maps) from `llm/catalogue.ts`, generated from the live TS
+    table, plus `bare_name`/`clean_name`/`bedrock_name`, `at_least`, `is_cloud_endpoint` (with JS `Number()`
+    semantics), `find_row`, `send_rule`, the defaults and the NOT_CHAT / OUTPUT_LIMIT_NAMES patterns.
+  - `src/llm_profile.rs` — the full `resolveProfile` (first-source-wins facts, detection only lowers the window),
+    `capability_from`, `probe_ask`, `request_output_limit`, `wire_effort`, `make_pair`, from `llm/profiles.ts`.
+  The tests translate `catalogue.test.ts` and `profiles.test.ts` case for case: the 138-case lookup/capability/wire
+  matrix, the 28 documented window/vision facts, the 83 recorded Bedrock ids (checked against the recorded
+  Bedrock payload), the send-rule cases, and the profile-source-ordering, defaults, override and output-cap
+  cases.
   The tests translate the TypeScript suites (`context.test.ts`, `elision.test.ts`, `compaction.test.ts`,
   `records.test.ts`) case for case: same scenarios, same expected values. Store I/O (IndexedDB) and the model
   calls in those suites stay TypeScript-side, so the loop-level integration tests are not ported.
@@ -96,8 +107,8 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
 
 ## Not ported yet (the gaps)
 
-- The model catalogue rows and `resolveProfile`, the prompts, the stream-turn retry/fallback decisions
-  (`llm/stream.ts`), the run guards and the agent loop's remaining pure logic.
+- The prompts, the stream-turn retry/fallback decisions (`llm/stream.ts`), the run guards and the agent loop's
+  remaining pure logic.
 - The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
   never become Rust; they call the WASM core.
 
