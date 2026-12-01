@@ -23,6 +23,7 @@ pub mod llm_profile;
 pub mod masking;
 pub mod observe;
 pub mod outline;
+pub mod prompt;
 pub mod outline_stats;
 pub mod records;
 pub mod refs;

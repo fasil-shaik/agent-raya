@@ -276,6 +276,9 @@ pub struct Usage {
     pub cost: Option<f64>,
 }
 
+/// The most of the user's custom instructions a prompt carries (store/types.ts).
+pub const CUSTOM_INSTRUCTIONS_MAX: usize = 1500;
+
 pub const ZERO_USAGE: Usage = Usage {
     input: 0,
     output: 0,

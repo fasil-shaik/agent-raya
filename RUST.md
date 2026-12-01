@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (88 `cargo test` tests, all green):
+Ported and tested (91 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -76,6 +76,10 @@ written.
   matrix, the 28 documented window/vision facts, the 83 recorded Bedrock ids (checked against the recorded
   Bedrock payload), the send-rule cases, and the profile-source-ordering, defaults, override and output-cap
   cases.
+- `src/prompt.rs` — the system prompts (from `agent/prompt.ts`): the untrusted-content contract, the chat
+  prompt, the agent prompt with its tool guide (only the run's tools are described), the language rule and the
+  custom-instructions section (JS trim semantics, UTF-16-unit cut at CUSTOM_INSTRUCTIONS_MAX). The tests compare
+  full prompt strings against output dumped from the live TypeScript: 19 option combinations, byte-identical.
   The tests translate the TypeScript suites (`context.test.ts`, `elision.test.ts`, `compaction.test.ts`,
   `records.test.ts`) case for case: same scenarios, same expected values. Store I/O (IndexedDB) and the model
   calls in those suites stay TypeScript-side, so the loop-level integration tests are not ported.
@@ -107,8 +111,8 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
 
 ## Not ported yet (the gaps)
 
-- The prompts, the stream-turn retry/fallback decisions (`llm/stream.ts`), the run guards and the agent loop's
-  remaining pure logic.
+- The stream-turn retry/fallback decisions (`llm/stream.ts`), the run guards and the agent loop's remaining
+  pure logic.
 - The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
   never become Rust; they call the WASM core.
 
