@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (91 `cargo test` tests, all green):
+Ported and tested (99 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -111,8 +111,15 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
 
 ## Not ported yet (the gaps)
 
-- The stream-turn retry/fallback decisions (`llm/stream.ts`), the run guards and the agent loop's remaining
-  pure logic.
+- `src/llm_stream.rs` — the retry and fallback decisions of a streaming turn (from `llm/stream.ts`):
+  `RetryPolicy`/`DEFAULT_RETRY`, `to_usage`, `backoff_ms` (Retry-After honoured, exponential backoff with
+  jitter), `refuses_reasoning`/`refuses_output_limit`/`refuses_images`, `IMAGE_NOT_SENT`, `without_images`
+  (over the messages as JSON), the whole fallback chain as `decide_on_failure` (drop or swap reasoning, halve
+  the output limit to the floor, strip images, retry with backoff, or give up, in the TypeScript's order), and
+  `failure_info` (overflow, stated limit unless a 413, network failures). The streaming itself, the SDK and the
+  waiting stay in the glue; the tests translate `stream.test.ts`'s pure-function cases and drive the decision
+  chain over the same scenarios as the orchestration tests.
+- The run guards and the agent loop's remaining pure logic.
 - The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
   never become Rust; they call the WASM core.
 

@@ -20,6 +20,7 @@ pub mod layout;
 pub mod llm_errors;
 pub mod llm_overflow;
 pub mod llm_profile;
+pub mod llm_stream;
 pub mod masking;
 pub mod observe;
 pub mod outline;
