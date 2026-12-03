@@ -55,6 +55,8 @@ import { isNumberedCopy, saveText } from './downloads';
 import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
+import { routeCommand } from '@src/raya/router';
+import { runRoute } from '@src/raya/router-exec';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
@@ -66,7 +68,13 @@ import { Journal } from './journal';
 import type { Sink } from './journal';
 import { livePair, ModelUnavailable, resolveModel } from './models';
 import { count, deleteKeepingChoices, noteActivity, observe, runEnded, runModel, runStarted } from './analytics';
-import { endOf } from './analytics-payload';
+
+/** How a run ended: success, partial, failed, stopped, capped or interrupted. */
+function endOf(status: string, outcome?: string): string {
+  if (status === 'done') return outcome === 'partial' || outcome === 'failed' ? outcome : 'success';
+  if (status === 'stopped' || status === 'capped' || status === 'interrupted') return status;
+  return 'failed';
+}
 
 export interface PanelConnection {
   tabId: number | null;
@@ -876,6 +884,17 @@ export class RunManager {
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     if (startUrl) await openStartPage(command.tabId, startUrl);
+    // Raya's fast path: one explicit navigation or tab command is run by plain code, with no model call.
+    // Anything else (ambiguous, several steps, an unknown site name) goes to the AI below.
+    if (text && !files.length && !quotes.length && !startUrl) {
+      const route = routeCommand(text);
+      if (route) {
+        await this.permissions.ready();
+        const result = await runRoute(route, command.tabId, this.permissions.blockedSites());
+        await this.#notice(conversationId, result.message, result.ok ? 'info' : 'warn');
+        return;
+      }
+    }
     // The run takes the pair this message carried, whatever was chosen since.
     this.#launch(
       conversationId,

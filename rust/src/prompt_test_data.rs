@@ -34,7 +34,7 @@ pub(super) const CASES: &[PromptCase] = &[
         language: None,
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in the language of the user's message."#,
     },
@@ -44,7 +44,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in the language of the user's message."#,
     },
@@ -54,7 +54,7 @@ Answer in the language of the user's message."#,
         language: Some(r#"French"#),
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in French, whatever language the user or the page uses."#,
     },
@@ -64,7 +64,7 @@ Answer in French, whatever language the user or the page uses."#,
         language: Some(r#"fr"#),
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in the language of the user's message."#,
     },
@@ -74,7 +74,7 @@ Answer in the language of the user's message."#,
         language: Some(r#"Simplified Chinese"#),
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in Simplified Chinese, whatever language the user or the page uses."#,
     },
@@ -84,7 +84,7 @@ Answer in Simplified Chinese, whatever language the user or the page uses."#,
         language: Some(r#"English (US)"#),
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in the language of the user's message."#,
     },
@@ -94,7 +94,7 @@ Answer in the language of the user's message."#,
         language: Some(r#""#),
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an assistant that works in the user's browser, in a side panel beside the page.
+        out: r#"You are Raya, an assistant that works in the user's browser, in a side panel beside the page.
 Answer clearly and briefly. Use Markdown where it helps.
 Answer in the language of the user's message."#,
     },
@@ -104,7 +104,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -158,7 +158,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -212,7 +212,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: Some(&["find", "read", "fill_form", "ask_user", "click"]),
         custom: None,
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -271,7 +271,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: Some(&["snapshot", "done"]),
         custom: None,
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -325,7 +325,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: Some(&[]),
         custom: None,
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -379,7 +379,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: Some(r#"Be terse."#),
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -441,7 +441,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: Some(r#"  padded  "#),
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -503,7 +503,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: Some(r#"   "#),
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -557,7 +557,7 @@ Answer in the language of the user's message."#,
         language: None,
         tools: None,
         custom: Some(r#"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"#),
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -621,7 +621,7 @@ Answer in the language of the user's message."#,
         custom: Some(r#"line1
 
 line2"#),
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -685,7 +685,7 @@ Answer in the language of the user's message."#,
         language: Some(r#"Japanese"#),
         tools: None,
         custom: None,
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 
@@ -739,7 +739,7 @@ Answer in Japanese, whatever language the user or the page uses."#,
         language: Some(r#"Hindi"#),
         tools: Some(&["read"]),
         custom: Some(r#"Reply fast."#),
-        out: r#"You are Nanobrowser, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
+        out: r#"You are Raya, an agent that works in the user's own Chrome, in the tabs of this conversation (its tab group). You answer questions about pages and carry out tasks on them with the tools.
 
 ## How to work
 

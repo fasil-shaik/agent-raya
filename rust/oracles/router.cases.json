@@ -1,0 +1,311 @@
+[
+ {
+  "input": "go to youtube.com",
+  "route": {
+   "kind": "navigate",
+   "url": "https://youtube.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "Go to YouTube.",
+  "route": {
+   "kind": "navigate",
+   "url": "https://www.youtube.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "navigate to https://example.com/a?b=1#c",
+  "route": {
+   "kind": "navigate",
+   "url": "https://example.com/a?b=1#c",
+   "newTab": false
+  }
+ },
+ {
+  "input": "open github",
+  "route": {
+   "kind": "navigate",
+   "url": "https://github.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "please open the github website",
+  "route": {
+   "kind": "navigate",
+   "url": "https://github.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "can you go to news.ycombinator.com for me",
+  "route": {
+   "kind": "navigate",
+   "url": "https://news.ycombinator.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "visit localhost:3000",
+  "route": {
+   "kind": "navigate",
+   "url": "http://localhost:3000",
+   "newTab": false
+  }
+ },
+ {
+  "input": "open 192.168.1.1",
+  "route": {
+   "kind": "navigate",
+   "url": "http://192.168.1.1",
+   "newTab": false
+  }
+ },
+ {
+  "input": "open report.pdf",
+  "route": null
+ },
+ {
+  "input": "open https://user@evil.com",
+  "route": null
+ },
+ {
+  "input": "open javascript:alert(1)",
+  "route": null
+ },
+ {
+  "input": "go to chrome://settings",
+  "route": null
+ },
+ {
+  "input": "open the pricing page",
+  "route": null
+ },
+ {
+  "input": "open my email",
+  "route": null
+ },
+ {
+  "input": "go to youtube.com and search for cats",
+  "route": null
+ },
+ {
+  "input": "open github and then click sign in",
+  "route": null
+ },
+ {
+  "input": "back",
+  "route": {
+   "kind": "back"
+  }
+ },
+ {
+  "input": "Go back.",
+  "route": {
+   "kind": "back"
+  }
+ },
+ {
+  "input": "forward",
+  "route": {
+   "kind": "forward"
+  }
+ },
+ {
+  "input": "reload the page",
+  "route": {
+   "kind": "reload"
+  }
+ },
+ {
+  "input": "refresh",
+  "route": {
+   "kind": "reload"
+  }
+ },
+ {
+  "input": "close this tab",
+  "route": {
+   "kind": "close_tab"
+  }
+ },
+ {
+  "input": "close tab",
+  "route": {
+   "kind": "close_tab"
+  }
+ },
+ {
+  "input": "new tab",
+  "route": {
+   "kind": "new_tab"
+  }
+ },
+ {
+  "input": "open a new tab",
+  "route": {
+   "kind": "new_tab"
+  }
+ },
+ {
+  "input": "open github.com in a new tab",
+  "route": {
+   "kind": "navigate",
+   "url": "https://github.com",
+   "newTab": true
+  }
+ },
+ {
+  "input": "open a new tab with youtube",
+  "route": {
+   "kind": "navigate",
+   "url": "https://www.youtube.com",
+   "newTab": true
+  }
+ },
+ {
+  "input": "switch to tab 3",
+  "route": {
+   "kind": "switch_tab",
+   "index": 3
+  }
+ },
+ {
+  "input": "go to tab 0",
+  "route": null
+ },
+ {
+  "input": "next tab",
+  "route": {
+   "kind": "next_tab"
+  }
+ },
+ {
+  "input": "previous tab",
+  "route": {
+   "kind": "prev_tab"
+  }
+ },
+ {
+  "input": "search for cats",
+  "route": {
+   "kind": "search",
+   "url": "https://www.google.com/search?q=cats",
+   "engine": "google",
+   "query": "cats",
+   "newTab": false
+  }
+ },
+ {
+  "input": "search for cheap flights to Pune on google",
+  "route": {
+   "kind": "search",
+   "url": "https://www.google.com/search?q=cheap%20flights%20to%20Pune",
+   "engine": "google",
+   "query": "cheap flights to Pune",
+   "newTab": false
+  }
+ },
+ {
+  "input": "search salt and pepper",
+  "route": {
+   "kind": "search",
+   "url": "https://www.google.com/search?q=salt%20and%20pepper",
+   "engine": "google",
+   "query": "salt and pepper",
+   "newTab": false
+  }
+ },
+ {
+  "input": "search for cats and click the first result",
+  "route": null
+ },
+ {
+  "input": "search cats then tell me",
+  "route": null
+ },
+ {
+  "input": "google best laptops 2026",
+  "route": {
+   "kind": "search",
+   "url": "https://www.google.com/search?q=best%20laptops%202026",
+   "engine": "google",
+   "query": "best laptops 2026",
+   "newTab": false
+  }
+ },
+ {
+  "input": "search for café menu on youtube",
+  "route": {
+   "kind": "search",
+   "url": "https://www.youtube.com/results?search_query=caf%C3%A9%20menu",
+   "engine": "youtube",
+   "query": "café menu",
+   "newTab": false
+  }
+ },
+ {
+  "input": "search for x in a new tab",
+  "route": {
+   "kind": "search",
+   "url": "https://www.google.com/search?q=x",
+   "engine": "google",
+   "query": "x",
+   "newTab": true
+  }
+ },
+ {
+  "input": "search",
+  "route": null
+ },
+ {
+  "input": "open",
+  "route": null
+ },
+ {
+  "input": "what is the capital of France",
+  "route": null
+ },
+ {
+  "input": "example.com",
+  "route": {
+   "kind": "navigate",
+   "url": "https://example.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "https://example.com/path",
+  "route": {
+   "kind": "navigate",
+   "url": "https://example.com/path",
+   "newTab": false
+  }
+ },
+ {
+  "input": "youtube",
+  "route": null
+ },
+ {
+  "input": "open g00gle.com",
+  "route": {
+   "kind": "navigate",
+   "url": "https://g00gle.com",
+   "newTab": false
+  }
+ },
+ {
+  "input": "open gооgle.com",
+  "route": null
+ },
+ {
+  "input": "go to http://localhost",
+  "route": {
+   "kind": "navigate",
+   "url": "http://localhost",
+   "newTab": false
+  }
+ }
+]

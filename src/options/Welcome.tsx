@@ -1,4 +1,4 @@
-// The first run: the welcome page, opened when the extension is installed. Three steps: what Nanobrowser does with a
+// The first run: the welcome page, opened when the extension is installed. Three steps: what Raya does with a
 // coach mark for Chrome's pin button; choosing a model (local or cloud, or Set it later); and three tips for safe use,
 // with a row that allows the browser features.
 // It uses Settings' type and cards, with the logo above the title.
@@ -383,7 +383,6 @@ const TIPS: Array<{ title: MessageKey; body: MessageKey }> = [
 ];
 
 function TipsStep() {
-  const settings = useStorage(settingsStorage, DEFAULT_SETTINGS);
   return (
     <>
       <p>{t('tips.intro')}</p>
@@ -398,15 +397,6 @@ function TipsStep() {
       {/* Its own button: Open the panel uses its click to open the side panel. Skipping it is fine. */}
       <SettingsCard>
         <BrowserFeaturesRow />
-      </SettingsCard>
-      <SettingsCard>
-        <SettingsRow label={t('welcome.help')} description={t('welcome.helpHint')}>
-          <Switch
-            aria-label={t('welcome.help')}
-            checked={settings.analyticsStats}
-            onChange={on => void settingsStorage.set(s => ({ ...s, analyticsStats: on }))}
-          />
-        </SettingsRow>
       </SettingsCard>
     </>
   );

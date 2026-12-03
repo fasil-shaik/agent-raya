@@ -1,4 +1,4 @@
-// The card that asks the user to rate Nanobrowser in the web store, right after a run finishes well in this panel, once
+// The card that asks the user to rate Raya in the web store, right after a run finishes well in this panel, once
 // they use it often (the rule is in src/store/rating.ts). Leave a rating opens the store's page in a new tab; Maybe
 // later closes it until a month later. A new run the user starts while it shows counts as Maybe later.
 import { useState } from 'react';
@@ -23,6 +23,8 @@ function answer(choice: 'rate' | 'later'): void {
  * Whether this panel shows the card: `conversationId` is the conversation it shows, `startedAt` when its latest run
  * began, `active` whether that run is working, and `waiting` whether another card (What's new) goes first.
  */
+const RATING_ENABLED = true as boolean; // true = card disabled;
+
 export function useRatingCard(
   conversationId: string | null,
   startedAt: string | undefined,
@@ -34,7 +36,8 @@ export function useRatingCard(
   if (shown.conversationId !== conversationId) setShown({ conversationId, at: Date.now() });
   const usage = useStorage(ratingStorage, NO_USAGE);
   const choice = useStorage(ratingAnswerStorage, NO_ANSWER);
-  if (active || waiting || shown.conversationId !== conversationId) return false;
+  // Raya is not in a web store, so there is nothing to rate: the card never shows.
+  if (RATING_ENABLED || active || waiting || shown.conversationId !== conversationId) return false;
   const since = Math.max(shown.at, startedAt ? Date.parse(startedAt) : 0);
   return ratingShowsIn(usage, choice, conversationId, since, new Date());
 }
