@@ -276,6 +276,38 @@ pub struct Usage {
     pub cost: Option<f64>,
 }
 
+/// The guards' counters for a run (store/types.ts GuardState).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuardState {
+    /// Recent calls as "tool args -> outcome" signatures, newest last.
+    pub recent: Vec<String>,
+    /// Effect-less actions per target.
+    pub no_effect: std::collections::BTreeMap<String, u32>,
+    pub errors_in_row: u32,
+    /// Plain-text endings after a mutation, and refusals of done(success) in a row.
+    pub plain_endings: u32,
+    pub done_refusals: u32,
+}
+
+/// One action whose outcome the agent has not seen (store/types.ts DebtItem).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebtItem {
+    pub tool_call_id: String,
+    pub tab_id: u64,
+    pub state: DebtState,
+    /// For the refusal and the final answer: what the action was.
+    pub label: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DebtState {
+    Open,
+    Unverifiable,
+}
+
 /// The most of the user's custom instructions a prompt carries (store/types.ts).
 pub const CUSTOM_INSTRUCTIONS_MAX: usize = 1500;
 

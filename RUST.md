@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (99 `cargo test` tests, all green):
+Ported and tested (109 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -119,7 +119,13 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
   `failure_info` (overflow, stated limit unless a 413, network failures). The streaming itself, the SDK and the
   waiting stay in the glue; the tests translate `stream.test.ts`'s pure-function cases and drive the decision
   chain over the same scenarios as the orchestration tests.
-- The run guards and the agent loop's remaining pure logic.
+- `src/guards.rs` — the loop guards (from `agent/guards.ts`): call signatures, the repeat nudge (same call and
+  outcome 3 times in 6), the no-effect nudge and stop per target, and the 5-errors-in-a-row stop. `GuardState`
+  and `DebtItem` move into `store_types.rs` with the same JSON field names.
+- `src/completion.rs` — verification debt (from `agent/completion.ts`): `creates_debt`, `clears_debt`,
+  `debt_label`, the refusal of done(success) while debt is open, and the unverified lines. Results cross the
+  boundary as JSON.
+- The agent loop's remaining pure logic.
 - The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
   never become Rust; they call the WASM core.
 
