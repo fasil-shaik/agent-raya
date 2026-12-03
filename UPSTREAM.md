@@ -31,3 +31,7 @@ Agent Raya is built on Nanobrowser.
 ## Day 9 step B (Raya changes, no upstream code taken)
 - Chained requests: leading explicit steps (open site, search, tab ops) run by code with no model call; only the remainder goes to the model.
 - "Observed POST ..." step-log lines hidden unless raya.debug is on. Model button has a tooltip with the full name.
+
+## Day 9 step C (Raya changes, no upstream code taken)
+- Messages finished by code now leave a short reply in the model's history, so the next message is not merged with them into one user turn (stale-answer bug).
+- "open <desktop app>" gets a plain code answer; Google site names (sheets, spreadsheets, docs, slides, mail, meet, photos, keep) are fixed aliases; the prompt says the newest message is the task and Raya cannot open programs.

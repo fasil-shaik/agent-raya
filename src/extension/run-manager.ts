@@ -56,6 +56,7 @@ import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
 import { routeChain } from '@src/raya/router';
+import { desktopAppReply } from '@src/raya/desktop-apps';
 import { describeRoute, runRoute } from '@src/raya/router-exec';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
@@ -895,19 +896,33 @@ export class RunManager {
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     if (startUrl) await openStartPage(command.tabId, startUrl);
+    const desktop = text && !files.length && !quotes.length && !startUrl ? desktopAppReply(text) : null;
+    if (desktop) {
+      await this.#notice(conversationId, desktop, 'info');
+      await this.#recordReply(conversationId, [desktop]);
+      return;
+    }
     if (chain) {
       await this.permissions.ready();
       let tabId = command.tabId;
+      const said: string[] = [];
       for (const step of chain.steps) {
         const result = await runRoute(step, tabId, this.permissions.blockedSites());
         await this.#notice(conversationId, result.message, result.ok ? 'info' : 'warn');
-        if (!result.ok) return;
+        said.push(result.message);
+        if (!result.ok) {
+          await this.#recordReply(conversationId, said);
+          return;
+        }
         if (result.tabId !== undefined && result.tabId !== tabId) {
           tabId = result.tabId;
           await this.#shareTab(connection, conversationId, tabId, 'user');
         }
       }
-      if (!chain.rest) return;
+      if (!chain.rest) {
+        await this.#recordReply(conversationId, said);
+        return;
+      }
       if (!command.model) {
         await this.#notice(conversationId, `The rest needs a model: "${chain.rest}". Choose a model in Raya to run it.`, 'info');
         return;
@@ -1424,6 +1439,19 @@ export class RunManager {
       });
     }
     this.#launch(conversationId);
+  }
+
+  /**
+   * A message Raya finished by code gets a short reply in the history the model reads. Without it the next message
+   * would sit beside this one in a single user turn, and the model could answer an older request.
+   */
+  async #recordReply(conversationId: string, lines: string[]): Promise<void> {
+    if (!lines.length) return;
+    await appendEntry(conversationId, {
+      type: 'message',
+      message: { role: 'assistant', parts: [{ type: 'text', text: lines.join(' ') }] },
+      appOwned: { kind: 'notice' },
+    });
   }
 
   async #notice(conversationId: string, text: string, tone: 'info' | 'warn' | 'error'): Promise<void> {

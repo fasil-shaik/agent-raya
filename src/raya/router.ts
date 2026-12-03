@@ -44,7 +44,15 @@ export const SITE_ALIASES: Record<string, string> = {
   netflix: 'https://www.netflix.com',
   maps: 'https://maps.google.com',
   drive: 'https://drive.google.com',
-  docs: 'https://docs.google.com',
+  docs: 'https://docs.google.com/document',
+  spreadsheet: 'https://docs.google.com/spreadsheets',
+  spreadsheets: 'https://docs.google.com/spreadsheets',
+  sheets: 'https://docs.google.com/spreadsheets',
+  slides: 'https://docs.google.com/presentation',
+  mail: 'https://mail.google.com',
+  meet: 'https://meet.google.com',
+  photos: 'https://photos.google.com',
+  keep: 'https://keep.google.com',
   calendar: 'https://calendar.google.com',
   stackoverflow: 'https://stackoverflow.com',
   hackernews: 'https://news.ycombinator.com',
@@ -230,6 +238,8 @@ export function routeCommand(text: string, defaultEngine = 'google'): Route | nu
     if (rl.length && rl[0] === 'the') { rest = rest.slice(1); rl = rl.slice(1); }
     if (rl.length >= 2 && NOISE_TAIL.has(rl[rl.length - 1])) { rest = rest.slice(0, -1); rl = rl.slice(0, -1); }
     if (rl.length >= 2 && rl[rl.length - 1] === 'page' && rl[rl.length - 2] === 'home') { rest = rest.slice(0, -2); rl = rl.slice(0, -2); }
+    // "google sheets", "google docs": the brand word and a Google site name.
+    if (rl.length === 2 && rl[0] === 'google' && rl[1] !== 'google' && SITE_ALIASES[rl[1]]?.includes('google.com')) { rest = rest.slice(1); rl = rl.slice(1); }
     if (rest.length !== 1) return null;
     if (CHAIN.has(rl[0])) return null;
     const alias = SITE_ALIASES[rl[0]];

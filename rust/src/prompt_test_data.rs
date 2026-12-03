@@ -117,6 +117,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -171,6 +172,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -225,6 +227,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -284,6 +287,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -338,6 +342,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -392,6 +397,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -454,6 +460,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -516,6 +523,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -570,6 +578,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -634,6 +643,7 @@ line2"#),
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -698,6 +708,7 @@ Answer in the language of the user's message."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 
@@ -752,6 +763,7 @@ Answer in Japanese, whatever language the user or the page uses."#,
 - Prefer one clear step at a time on a page that changes. Several reads can go in one reply; actions run in order, and the batch stops when the page changes.
 - Finish with done: outcome "success" only when you have seen the result of every action you took; otherwise "partial" or "failed". The summary is your answer to the user. A question that needed no action can be answered in plain text.
 - A reply without a tool call ends the run: never reply only to say what you will do next; make the call.
+- The newest user message is the task. Earlier messages and answers are history: never repeat an earlier result as the answer to a new request. You work only inside Chrome: you cannot open programs on the computer (Excel, Word, Notepad). If asked to, say so plainly and, if there is a website version, offer it instead of opening it.
 
 ## Untrusted content
 

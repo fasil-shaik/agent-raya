@@ -59,3 +59,15 @@ describe('routeChain', () => {
     expect(routeChain('open report.pdf and read it')).toBeNull();
   });
 });
+
+describe('Google site names', () => {
+  it('routes spreadsheets, sheets, docs, slides and friends to fixed addresses', () => {
+    const url = (t: string) => (routeCommand(t) as { url: string } | null)?.url;
+    expect(url('navigate to spreadsheets')).toBe('https://docs.google.com/spreadsheets');
+    expect(url('open google sheets')).toBe('https://docs.google.com/spreadsheets');
+    expect(url('open google docs')).toBe('https://docs.google.com/document');
+    expect(url('open slides')).toBe('https://docs.google.com/presentation');
+    expect(url('open keep')).toBe('https://keep.google.com');
+    expect(url('open google')).toBe('https://www.google.com');
+  });
+});
