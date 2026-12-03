@@ -91,6 +91,7 @@ export function ModelMenu({
         aria-label={`${t('composer.model')}: ${label}${showEffort && row ? ` · ${t(`reasoning.${row.shown}`)}` : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
+        title={label}
         data-label={t('composer.model')}
         data-value={model ? valueOf(model) : ''}
         className="flex min-w-0 items-center gap-1 rounded-full border border-transparent px-2 py-1 text-xs text-nb-muted hover:border-nb-border hover:text-nb-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-nb-accent/40 disabled:hover:border-transparent disabled:hover:text-nb-muted"

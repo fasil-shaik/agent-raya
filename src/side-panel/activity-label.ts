@@ -53,6 +53,14 @@ const ALLOWED: Record<string, MessageKey> = {
 };
 
 /** Typed values are masked in what the panel shows, as in the audit log. */
+function debugOn(): boolean {
+  try {
+    return globalThis.localStorage?.getItem('raya.debug') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function maskArgs(args: unknown): unknown {
   if (!args || typeof args !== 'object') return args;
   const out: Record<string, unknown> = { ...(args as Record<string, unknown>) };
@@ -115,7 +123,9 @@ export function activityLine(row: ToolRow): ActivityLine {
     // For an action that was not classified, the requests the layer saw, as a plain detail.
     for (const signal of receipt.effect?.signals ?? []) {
       const request = /^request: (\w+) «([^»]*)»/.exec(signal);
-      if (request && request[1] !== 'GET') details.push(t('act.observed', { method: request[1], path: request[2] }));
+      // Page telemetry (analytics posts and the like) is noise. It shows only with the debug switch
+      // (localStorage raya.debug = '1'). A risky request is classified as sensitive and shows above, approved or not.
+      if (request && request[1] !== 'GET' && debugOn()) details.push(t('act.observed', { method: request[1], path: request[2] }));
     }
   }
   // Downloads the page began are reported, not held: the file's name and where it came from.

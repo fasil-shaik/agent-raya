@@ -55,8 +55,8 @@ import { isNumberedCopy, saveText } from './downloads';
 import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
-import { routeCommand } from '@src/raya/router';
-import { runRoute } from '@src/raya/router-exec';
+import { routeChain } from '@src/raya/router';
+import { describeRoute, runRoute } from '@src/raya/router-exec';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
@@ -858,9 +858,20 @@ export class RunManager {
         : [],
     );
     if (!text && !files.length && !quotes.length) return;
+    // Raya's fast path: leading explicit navigation or tab steps are run by plain code with no model call. What is
+    // left (if anything) goes to the AI with a note of what was already done, so it starts from the page reached.
+    const chain = text && !files.length && !quotes.length && !startUrl ? routeChain(text) : null;
+    const done = chain?.steps.map(describeRoute) ?? [];
+    const modelText =
+      chain && chain.rest
+        ? `${text}\n\n[Raya already did these steps by code, so do not repeat them: ${done.join('; ')}. Do only what remains: ${chain.rest}]`
+        : text;
     const entry = await appendEntry(conversationId, {
       type: 'message',
-      message: { role: 'user', parts: [...(text ? [{ type: 'text' as const, text }] : []), ...quotes, ...files] },
+      message: {
+        role: 'user',
+        parts: [...(modelText ? [{ type: 'text' as const, text: modelText }] : []), ...quotes, ...files],
+      },
     });
     if (!conversation.title && !conversation.titleByUser) {
       const updated = await updateConversation(conversationId, {
@@ -884,14 +895,21 @@ export class RunManager {
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     if (startUrl) await openStartPage(command.tabId, startUrl);
-    // Raya's fast path: one explicit navigation or tab command is run by plain code, with no model call.
-    // Anything else (ambiguous, several steps, an unknown site name) goes to the AI below.
-    if (text && !files.length && !quotes.length && !startUrl) {
-      const route = routeCommand(text);
-      if (route) {
-        await this.permissions.ready();
-        const result = await runRoute(route, command.tabId, this.permissions.blockedSites());
+    if (chain) {
+      await this.permissions.ready();
+      let tabId = command.tabId;
+      for (const step of chain.steps) {
+        const result = await runRoute(step, tabId, this.permissions.blockedSites());
         await this.#notice(conversationId, result.message, result.ok ? 'info' : 'warn');
+        if (!result.ok) return;
+        if (result.tabId !== undefined && result.tabId !== tabId) {
+          tabId = result.tabId;
+          await this.#shareTab(connection, conversationId, tabId, 'user');
+        }
+      }
+      if (!chain.rest) return;
+      if (!command.model) {
+        await this.#notice(conversationId, `The rest needs a model: "${chain.rest}". Choose a model in Raya to run it.`, 'info');
         return;
       }
     }

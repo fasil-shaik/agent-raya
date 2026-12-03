@@ -154,7 +154,7 @@ function startsWith(lt: string[], prefix: string[]): boolean {
 }
 const sameList = (a: string[], b: string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
-export function routeCommand(text: string): Route | null {
+export function routeCommand(text: string, defaultEngine = 'google'): Route | null {
   let s = text.trim();
   if (!s || s.length > MAX_LEN || s.includes('\n')) return null;
   while (s.length && '.!?'.includes(s[s.length - 1])) s = s.slice(0, -1);
@@ -186,7 +186,7 @@ export function routeCommand(text: string): Route | null {
     if (!startsWith(lt, prefix) || lt.length === prefix.length) continue;
     let q = tokens.slice(prefix.length);
     let ql = lt.slice(prefix.length);
-    let engine = prefix[0] === 'google' ? 'google' : 'google';
+    let engine = defaultEngine;
     let newTab = false;
     if (ql.length >= 3 && ql[ql.length - 1] === 'tab' && ql[ql.length - 2] === 'new' && ['in', 'on'].includes(ql[ql.length - 3] === 'a' ? 'in' : ql[ql.length - 3])) {
       // "... in a new tab" handled below
@@ -207,7 +207,7 @@ export function routeCommand(text: string): Route | null {
       if (['then', 'after', 'afterwards', 'before', 'once', 'also'].includes(w)) return null;
       if (w === 'and' && i + 1 < ql.length && ACTION.has(ql[i + 1])) return null;
       if (w === 'and' && i + 1 >= ql.length) return null;
-      if (/[;]$/.test(q[i])) return null;
+      if (/[;,]$/.test(q[i]) && i < q.length - 1) return null;
     }
     const query = q.join(' ');
     if (!isAscii(query.replace(/ /g, '')) && /[\u0000-\u001f]/.test(query)) return null;
@@ -243,4 +243,57 @@ export function routeCommand(text: string): Route | null {
     if (url) return { kind: 'navigate', url, newTab: false };
   }
   return null;
+}
+
+/** The search engine of the site a navigate step opened, when the site has one ("youtube" opens youtube, so search means youtube search). */
+function siteEngineOf(step: Route | undefined): string {
+  if (step?.kind !== 'navigate') return 'google';
+  for (const [name, url] of Object.entries(SITE_ALIASES)) if (url === step.url && ENGINES[name]) return name;
+  return 'google';
+}
+
+export interface Chain {
+  /** The leading explicit steps, in order, each run by code. */
+  steps: Route[];
+  /** What is left for the AI ('' when the code handled everything). */
+  rest: string;
+}
+
+// Words that join steps: "and then", "then", "and", "after that", a comma, a semicolon, a full stop.
+const JOINER = /(?:,\s*)?\s+(?:and\s+then|and\s+also|then|and|after\s+that|afterwards)\s+|,\s+|;\s+|\.\s+/gi;
+
+/**
+ * Splits a chained request into steps. Each leading clause that is a whole explicit command becomes a step run by
+ * code; the first clause that is not one, and everything after it, is left for the AI. The longest clause that
+ * routes wins, so "search salt and pepper" is one search, not a search plus "pepper". Returns null when the first
+ * clause is not a command at all (the whole message goes to the AI as before).
+ */
+export function routeChain(text: string): Chain | null {
+  const whole = text.trim();
+  if (!whole || whole.length > 400 || whole.includes('\n')) return null;
+  const steps: Route[] = [];
+  let pos = 0;
+  while (pos < whole.length) {
+    const rest = whole.slice(pos);
+    const joins = [...rest.matchAll(JOINER)].map(m => ({ at: m.index ?? 0, len: m[0].length }));
+    const ends = [{ at: rest.length, len: 0 }, ...joins.slice().reverse()];
+    let hit: { route: Route; next: number } | null = null;
+    // "open YouTube, search X": a search with no engine named searches the site the last step opened.
+    const onSite = siteEngineOf(steps[steps.length - 1]);
+    for (const e of ends) {
+      const clause = rest.slice(0, e.at).trim();
+      if (!clause) continue;
+      const route = routeCommand(clause, onSite);
+      if (route) {
+        hit = { route, next: pos + e.at + e.len };
+        break;
+      }
+    }
+    if (!hit) break;
+    steps.push(hit.route);
+    pos = hit.next;
+    if (steps.length >= 6) break;
+  }
+  if (!steps.length) return null;
+  return { steps, rest: whole.slice(pos).trim() };
 }

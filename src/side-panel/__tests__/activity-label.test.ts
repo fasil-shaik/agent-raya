@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { activityLine, maskArgs } from '../activity-label';
 import type { ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
@@ -39,16 +39,20 @@ describe('activity rows', () => {
     expect(activityLine(row('navigate', { action: 'back' })).details).toEqual([]);
   });
 
-  it('shows requests seen during an unclassified action as a plain detail, never for a classified one', () => {
+  it('hides page telemetry requests by default and shows them with the debug switch, never for a classified action', () => {
     const signals = ['request: POST «/api/search»', 'request: GET «/img.png»'];
-    expect(
-      activityLine(row('click', {}, { receipt: { target: 'x', effect: { verdict: 'changed', signals } } })).details,
-    ).toEqual(['Observed POST /api/search during this action; no approval was requested.']);
+    const unclassified = () =>
+      activityLine(row('click', {}, { receipt: { target: 'x', effect: { verdict: 'changed', signals } } })).details;
+    expect(unclassified()).toEqual([]);
+    const store: Record<string, string> = { 'raya.debug': '1' };
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null });
+    expect(unclassified()).toEqual(['Observed POST /api/search during this action; no approval was requested.']);
     expect(
       activityLine(
         row('click', {}, { receipt: { target: 'x', sensitive: 'submit', effect: { verdict: 'changed', signals } } }),
       ).details,
     ).toEqual([]);
+    vi.unstubAllGlobals();
   });
 
   it('counts fill_form fields and names the error code', () => {
