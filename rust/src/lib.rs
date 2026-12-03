@@ -9,6 +9,7 @@
 
 pub mod ax;
 pub mod catalogue;
+pub mod browser_caps;
 pub mod capture;
 pub mod compaction;
 pub mod completion;

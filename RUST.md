@@ -19,7 +19,7 @@ Anything that touches Chrome, the network or the DOM stays in the glue. Everythi
 
 ## Status
 
-Ported and tested (109 `cargo test` tests, all green):
+Ported and tested (115 `cargo test` tests, all green):
 
 - `src/diff.rs` — `diff_lines`, `compact_ops`, `apply_diff`, `render_diff` (from `perception/diff.ts`), including
   the exactness property (previous outline + diff = new outline).
@@ -125,6 +125,8 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
 - `src/completion.rs` — verification debt (from `agent/completion.ts`): `creates_debt`, `clears_debt`,
   `debt_label`, the refusal of done(success) while debt is open, and the unverified lines. Results cross the
   boundary as JSON.
+- `src/browser_caps.rs` — browser detection by probed facts (Brave found via `navigator.brave`) and the plan for
+  driver, panel host and offscreen use; see BROWSERS.md.
 - The agent loop's remaining pure logic.
 - The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
   never become Rust; they call the WASM core.
