@@ -113,6 +113,17 @@ export function digestText(raw: string, max = 80): string {
  */
 const UNQUOTED = new Set(['select', 'textarea', 'datalist', 'option', 'optgroup']);
 
+/** Elements whose text is code, not words: never part of a label (a page's CSS or script leaked into names). */
+const CODE_ELEMENTS = new Set(['style', 'script', 'noscript', 'template']);
+
+/** Text that is stylesheet or script source rather than a label, such as `.plsC5e{display:none}`. */
+export function looksLikeCode(text: string): boolean {
+  if (/^\s*[.#@][\w-]+[^{]{0,80}\{/.test(text)) return true;
+  const braces = (text.match(/[{}]/g) ?? []).length;
+  const semis = (text.match(/;/g) ?? []).length;
+  return braces >= 2 && semis >= 1 && /[a-z-]+\s*:\s*[^;{}]+;/.test(text);
+}
+
 /**
  * Decodes every document of a snapshot. `scale` is the device pixels per CSS pixel: the snapshot gives bounds, scroll
  * offsets and content sizes in device pixels, and they are converted here, so everything decoded is in CSS pixels
@@ -174,6 +185,10 @@ export function decodeSnapshot(snapshot: RawSnapshot, scale = 1): LayoutDocument
         }
         // Display text leaves out what a select, a textarea or an option holds: option labels and field content can be
         // secrets, and the outline masks or leaves them out. The digest keeps them, as the probe's does.
+        if (separator && CODE_ELEMENTS.has(str(n.nodeName?.[i]).toLowerCase())) {
+          textCache.set(key(i), '');
+          continue;
+        }
         if (separator && (UNQUOTED.has(str(n.nodeName?.[i]).toLowerCase()) || byIndex[i]?.attrs.role === 'option')) {
           textCache.set(key(i), '');
           continue;

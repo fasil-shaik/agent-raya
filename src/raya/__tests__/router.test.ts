@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { resolveAddress, routeCommand } from '../router';
+import { resolveAddress, routeChain, routeCommand } from '../router';
 
 const cases = JSON.parse(readFileSync(`${__dirname}/../../../rust/oracles/router.cases.json`, 'utf8')) as Array<{ input: string; route: unknown }>;
 
@@ -22,7 +22,6 @@ describe('routeCommand', () => {
   });
 });
 
-import { routeChain } from '../router';
 
 describe('routeChain', () => {
   const nav = (url: string) => ({ kind: 'navigate', url, newTab: false });
@@ -69,5 +68,39 @@ describe('Google site names', () => {
     expect(url('open slides')).toBe('https://docs.google.com/presentation');
     expect(url('open keep')).toBe('https://keep.google.com');
     expect(url('open google')).toBe('https://www.google.com');
+  });
+});
+
+describe('Sprint 1 aliases and micro-commands', () => {
+  const url = (t: string) => (routeCommand(t) as { url: string } | null)?.url;
+  it('short site names', () => {
+    expect(url('open yt')).toBe('https://www.youtube.com');
+    expect(url('open gh')).toBe('https://github.com');
+    expect(url('open gm')).toBe('https://mail.google.com');
+    expect(url('open ig')).toBe('https://www.instagram.com');
+    expect(url('open wa')).toBe('https://web.whatsapp.com');
+    expect(url('open wiki')).toBe('https://www.wikipedia.org');
+    expect(url('open gpt')).toBe('https://chatgpt.com');
+    expect(url('open so')).toBe('https://stackoverflow.com');
+    expect(url('open hn')).toBe('https://news.ycombinator.com');
+  });
+  it('search with the site first or a short site name', () => {
+    expect(url('search youtube for salaar trailer')).toBe('https://www.youtube.com/results?search_query=salaar%20trailer');
+    expect(url('search cats on yt')).toBe('https://www.youtube.com/results?search_query=cats');
+    expect(url('search for salt and pepper')).toBe('https://www.google.com/search?q=salt%20and%20pepper');
+  });
+  it('micro-commands', () => {
+    expect(routeCommand('scroll down')).toEqual({ kind: 'scroll', to: 'down' });
+    expect(routeCommand('scroll to the top')).toEqual({ kind: 'scroll', to: 'top' });
+    expect(routeCommand('scroll to bottom')).toEqual({ kind: 'scroll', to: 'bottom' });
+    expect(routeCommand('pause the video')).toEqual({ kind: 'media', action: 'pause' });
+    expect(routeCommand('mute this tab')).toEqual({ kind: 'mute', on: true });
+    expect(routeCommand('copy current url')).toEqual({ kind: 'copy_url' });
+    expect(routeCommand('scroll down and click the red button')).toBeNull();
+  });
+  it('play after a search is left for the AI', () => {
+    const c = routeChain('open youtube, search salaar trailer, play the video')!;
+    expect(c.steps.map(s => s.kind)).toEqual(['navigate', 'search']);
+    expect(c.rest).toBe('play the video');
   });
 });

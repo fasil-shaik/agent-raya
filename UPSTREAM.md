@@ -35,3 +35,8 @@ Agent Raya is built on Nanobrowser.
 ## Day 9 step C (Raya changes, no upstream code taken)
 - Messages finished by code now leave a short reply in the model's history, so the next message is not merged with them into one user turn (stale-answer bug).
 - "open <desktop app>" gets a plain code answer; Google site names (sheets, spreadsheets, docs, slides, mail, meet, photos, keep) are fixed aliases; the prompt says the newest message is the task and Raya cannot open programs.
+
+## Day 9 step D (Raya changes, no upstream code taken)
+- Router: short site names (yt, gh, gm, ig, wa, wiki, gpt, so, hn ...), "search <site> for X", micro-commands by code (scroll up/down/top/bottom, play/pause video, mute/unmute tab, copy page address).
+- Snapshot labels: text inside style/script/noscript/template is never part of a label; stylesheet-looking labels are dropped (cap stays 120).
+- Context: older page snapshots are stubbed every turn (was: only past half the window); a standalone new message sees earlier runs as messages and final answers only; routine turns after a clean tool result ask for Low reasoning at most; `upload` is not sent when the conversation has no attached files.

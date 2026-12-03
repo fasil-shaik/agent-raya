@@ -1,6 +1,7 @@
 // What the model is sent, built from the active branch. Stored messages become the AI SDK's messages; entries that are
 // not messages are left out; a `context_edit` replaces a stored text; consecutive messages of one role are sent as one
 // message with several parts, so roles alternate on the wire and a note is still a part of its own.
+import { isolateOldRuns } from './isolate';
 import type { ModelMessage } from '@src/llm';
 import type { Entry, EntryOf, MessagePart, StoredMessage } from '@src/store/types';
 import { MAX_FILES } from '@src/store/attachments';
@@ -23,6 +24,8 @@ export interface ContextOptions {
   vision: boolean;
   /** Actions still unverified: the ledger marks their lines. */
   unverified?: ReadonlySet<string>;
+  /** A standalone newest message sees earlier runs as messages and answers only (agent/isolate.ts). */
+  isolate?: boolean;
 }
 
 /** The messages of a branch, with the elisions of `context_edit` entries applied. */
@@ -115,6 +118,7 @@ export function toModelMessages(branch: Entry[], options: ContextOptions): Model
   let entries = groupResults(messageEntries(branch));
   const compaction = latestCompaction(branch);
   if (compaction) entries = applyCompaction(entries, compaction, options.unverified ?? new Set());
+  else if (options.isolate) entries = isolateOldRuns(entries);
   // Files and screenshots to send: every file the user attached and the newest screenshots, at most MAX_FILES of them
   // together, the newest; no image for a model without vision. A screenshot belongs to a tool result. A text file
   // already elided is a stub and does not count.

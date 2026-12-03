@@ -1351,7 +1351,13 @@ export class RunManager {
         this.#modes.set(conversationId, conversation.mode);
         const session = await this.#openSession(conversationId);
         record.tabs = session.tabIds();
-        const tools = toolsForRun({ vision: model.profile.vision });
+        // `upload` takes only files the user attached; with none in the conversation it can do nothing, so it is not sent
+        // (about 650 tokens a turn). A file attached later starts a new run, which offers it again.
+        const branchNow = await activeBranch(conversationId);
+        const hasFiles = branchNow.some(
+          e => e.type === 'message' && e.message.parts.some(p => p.type === 'attachment'),
+        );
+        const tools = toolsForRun({ vision: model.profile.vision, disabled: hasFiles ? [] : ['upload'] });
         const loop = new AgentLoop({
           conversationId,
           runId,

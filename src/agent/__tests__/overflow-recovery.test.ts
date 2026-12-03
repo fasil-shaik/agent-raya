@@ -141,8 +141,8 @@ describe('a request the provider refuses for its size', () => {
       type: 'message',
       message: { role: 'user', parts: [{ type: 'text', text: 'Read the listings.' }] },
     });
-    // The profile says 64k; the server takes 14k.
-    const { fn, refused } = provider(14_000, (_call, i) => ({
+    // The profile says 64k; the server takes 5k.
+    const { fn, refused } = provider(5_000, (_call, i) => ({
       text: `Reading ${i}. `.repeat(40),
       toolCalls:
         i < 24
@@ -170,10 +170,10 @@ describe('a request the provider refuses for its size', () => {
     expect(end).toMatchObject({ status: 'done' });
     expect(refused.length).toBeGreaterThan(0);
     expect(refused.length).toBeLessThan(4);
-    // The refusal states 14,000: the run's window, kept on the model's entry.
-    expect(loop.window).toBeLessThanOrEqual(14_000);
-    expect(model.profile.contextWindow).toBe(14_000);
-    expect(model.learn).toHaveBeenCalledWith({ contextWindow: 14_000 });
+    // The refusal states 5,000: the run's window, kept on the model's entry.
+    expect(loop.window).toBeLessThanOrEqual(5_000);
+    expect(model.profile.contextWindow).toBe(5_000);
+    expect(model.learn).toHaveBeenCalledWith({ contextWindow: 5_000 });
   });
 
   it('lowers the window from the estimate when the refusal states no limit, and stores nothing', async () => {
@@ -183,7 +183,7 @@ describe('a request the provider refuses for its size', () => {
       message: { role: 'user', parts: [{ type: 'text', text: 'Read the listings.' }] },
     });
     const { fn, refused } = provider(
-      14_000,
+      5_000,
       (_call, i) => ({
         text: `Reading ${i}. `.repeat(40),
         toolCalls:
@@ -199,7 +199,7 @@ describe('a request the provider refuses for its size', () => {
     const end = await loop.run();
     expect(end).toMatchObject({ status: 'done' });
     expect(refused.length).toBeGreaterThan(0);
-    expect(loop.window).toBeLessThan(14_000);
+    expect(loop.window).toBeLessThan(6_000);
     expect(model.profile.contextWindow).toBe(65_536);
     expect(model.learn).not.toHaveBeenCalled();
   });

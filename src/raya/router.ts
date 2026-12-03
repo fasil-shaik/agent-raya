@@ -15,7 +15,11 @@ export type Route =
   | { kind: 'close_tab' }
   | { kind: 'next_tab' }
   | { kind: 'prev_tab' }
-  | { kind: 'switch_tab'; index: number };
+  | { kind: 'switch_tab'; index: number }
+  | { kind: 'scroll'; to: 'up' | 'down' | 'top' | 'bottom' }
+  | { kind: 'media'; action: 'play' | 'pause' }
+  | { kind: 'mute'; on: boolean }
+  | { kind: 'copy_url' };
 
 const MAX_LEN = 200;
 const FILLER_LEAD = new Set([
@@ -31,6 +35,22 @@ const ACTION = new Set([
 export const SITE_ALIASES: Record<string, string> = {
   google: 'https://www.google.com',
   youtube: 'https://www.youtube.com',
+  yt: 'https://www.youtube.com',
+  gh: 'https://github.com',
+  gm: 'https://mail.google.com',
+  ig: 'https://www.instagram.com',
+  wa: 'https://web.whatsapp.com',
+  whatsapp: 'https://web.whatsapp.com',
+  wiki: 'https://www.wikipedia.org',
+  gpt: 'https://chatgpt.com',
+  so: 'https://stackoverflow.com',
+  hn: 'https://news.ycombinator.com',
+  fb: 'https://www.facebook.com',
+  li: 'https://www.linkedin.com',
+  ddg: 'https://duckduckgo.com',
+  gdrive: 'https://drive.google.com',
+  gcal: 'https://calendar.google.com',
+  gmaps: 'https://maps.google.com',
   gmail: 'https://mail.google.com',
   github: 'https://github.com',
   wikipedia: 'https://www.wikipedia.org',
@@ -71,6 +91,13 @@ const ENGINES: Record<string, string> = {
   amazon: 'https://www.amazon.com/s?k=',
   github: 'https://github.com/search?q=',
   reddit: 'https://www.reddit.com/search/?q=',
+};
+
+/** Short names for search sites, so "search cats on yt" works like "on youtube". */
+const ENGINE_ALIAS: Record<string, string> = { yt: 'youtube', gh: 'github', wiki: 'wikipedia', ddg: 'duckduckgo' };
+const engineOf = (w: string): string | undefined => {
+  const name = ENGINE_ALIAS[w] ?? w;
+  return ENGINES[name] ? name : undefined;
 };
 
 const FILE_LIKE = new Set([
@@ -155,6 +182,15 @@ const SIMPLE: [string[][], Route][] = [
   [[['new', 'tab'], ['open', 'new', 'tab'], ['open', 'a', 'new', 'tab'], ['open', 'an', 'empty', 'tab'], ['open', 'a', 'blank', 'tab']], { kind: 'new_tab' }],
   [[['next', 'tab'], ['switch', 'to', 'next', 'tab'], ['switch', 'to', 'the', 'next', 'tab'], ['go', 'to', 'next', 'tab'], ['go', 'to', 'the', 'next', 'tab']], { kind: 'next_tab' }],
   [[['previous', 'tab'], ['prev', 'tab'], ['last', 'tab'], ['switch', 'to', 'previous', 'tab'], ['switch', 'to', 'the', 'previous', 'tab'], ['go', 'to', 'previous', 'tab'], ['go', 'to', 'the', 'previous', 'tab']], { kind: 'prev_tab' }],
+  [[['scroll', 'down'], ['scroll', 'down', 'a', 'bit'], ['scroll', 'down', 'a', 'little'], ['page', 'down'], ['scroll', 'the', 'page', 'down']], { kind: 'scroll', to: 'down' }],
+  [[['scroll', 'up'], ['scroll', 'up', 'a', 'bit'], ['scroll', 'up', 'a', 'little'], ['page', 'up'], ['scroll', 'the', 'page', 'up']], { kind: 'scroll', to: 'up' }],
+  [[['scroll', 'to', 'top'], ['scroll', 'to', 'the', 'top'], ['scroll', 'top'], ['go', 'to', 'top'], ['go', 'to', 'the', 'top'], ['scroll', 'to', 'top', 'of', 'page'], ['scroll', 'to', 'the', 'top', 'of', 'the', 'page']], { kind: 'scroll', to: 'top' }],
+  [[['scroll', 'to', 'bottom'], ['scroll', 'to', 'the', 'bottom'], ['scroll', 'bottom'], ['go', 'to', 'bottom'], ['go', 'to', 'the', 'bottom'], ['scroll', 'to', 'bottom', 'of', 'page'], ['scroll', 'to', 'the', 'bottom', 'of', 'the', 'page']], { kind: 'scroll', to: 'bottom' }],
+  [[['pause'], ['pause', 'video'], ['pause', 'the', 'video'], ['pause', 'music'], ['pause', 'the', 'music'], ['pause', 'it']], { kind: 'media', action: 'pause' }],
+  [[['play', 'video'], ['play', 'the', 'video'], ['resume'], ['resume', 'video'], ['resume', 'the', 'video'], ['resume', 'playing']], { kind: 'media', action: 'play' }],
+  [[['mute'], ['mute', 'tab'], ['mute', 'this', 'tab'], ['mute', 'the', 'tab']], { kind: 'mute', on: true }],
+  [[['unmute'], ['unmute', 'tab'], ['unmute', 'this', 'tab'], ['unmute', 'the', 'tab']], { kind: 'mute', on: false }],
+  [[['copy', 'url'], ['copy', 'the', 'url'], ['copy', 'this', 'url'], ['copy', 'current', 'url'], ['copy', 'the', 'current', 'url'], ['copy', 'page', 'url'], ['copy', 'link'], ['copy', 'the', 'link'], ['copy', 'this', 'link'], ['copy', 'page', 'link'], ['copy', 'current', 'link'], ['copy', 'the', 'current', 'link'], ['copy', 'current', 'page', 'url'], ['copy', 'the', 'page', 'url']], { kind: 'copy_url' }],
 ];
 
 function startsWith(lt: string[], prefix: string[]): boolean {
@@ -204,8 +240,14 @@ export function routeCommand(text: string, defaultEngine = 'google'): Route | nu
     const nt2 = ql.length >= 3 && sameList(ql.slice(-2), ['new', 'tab']) && ql[ql.length - 3] === 'in';
     if (nt) { newTab = true; q = q.slice(0, -4); ql = ql.slice(0, -4); }
     else if (nt2) { newTab = true; q = q.slice(0, -3); ql = ql.slice(0, -3); }
-    if (ql.length >= 3 && ['on', 'in', 'at'].includes(ql[ql.length - 2]) && ENGINES[ql[ql.length - 1]] && ql.length - 2 >= 1) {
-      engine = ql[ql.length - 1];
+    // "search youtube for X", "search yt for X": the site comes first.
+    if (prefix[0] === 'search' && prefix.length === 1 && ql.length >= 3 && ql[1] === 'for' && engineOf(ql[0])) {
+      engine = engineOf(ql[0])!;
+      q = q.slice(2);
+      ql = ql.slice(2);
+    }
+    if (ql.length >= 3 && ['on', 'in', 'at'].includes(ql[ql.length - 2]) && engineOf(ql[ql.length - 1]) && ql.length - 2 >= 1) {
+      engine = engineOf(ql[ql.length - 1])!;
       q = q.slice(0, -2);
       ql = ql.slice(0, -2);
     }
@@ -241,7 +283,7 @@ export function routeCommand(text: string, defaultEngine = 'google'): Route | nu
     // "google sheets", "google docs": the brand word and a Google site name.
     if (rl.length === 2 && rl[0] === 'google' && rl[1] !== 'google' && SITE_ALIASES[rl[1]]?.includes('google.com')) { rest = rest.slice(1); rl = rl.slice(1); }
     if (rest.length !== 1) return null;
-    if (CHAIN.has(rl[0])) return null;
+    if (CHAIN.has(rl[0]) && !SITE_ALIASES[rl[0]]) return null;
     const alias = SITE_ALIASES[rl[0]];
     if (alias) return { kind: 'navigate', url: alias, newTab };
     const url = resolveAddress(rest[0]);
@@ -294,7 +336,8 @@ export function routeChain(text: string): Chain | null {
       const clause = rest.slice(0, e.at).trim();
       if (!clause) continue;
       const route = routeCommand(clause, onSite);
-      if (route) {
+      // After other steps, "play the video" means pick a video: that needs the AI, not a pause/play of what is there.
+      if (route && !(route.kind === 'media' && steps.length > 0)) {
         hit = { route, next: pos + e.at + e.len };
         break;
       }

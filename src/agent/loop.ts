@@ -19,6 +19,7 @@ import { Guards } from './guards';
 import { contextThreshold, elisionChunk, hardLimit, planElision } from './elision';
 import { runCompaction, runShorten } from './compaction';
 import { attachmentBytes, attachmentParts, readAttachment } from './attachments';
+import { effortForTurn } from './effort';
 import { learnFrom, turnEffort } from './run';
 import type { ResolvedModel } from './run';
 import { allTools, DONE_TOOL, kindOf, PAGE_ACTIONS } from './tools';
@@ -224,10 +225,10 @@ export class AgentLoop {
     const threshold = this.#turns < this.#cooldownUntil ? limit : contextThreshold(profile, window);
     let tokens = this.estimate(request);
     let rebuilt: Request | undefined;
-    if (tokens > threshold / 2) {
+    {
       const plan = planElision(await activeBranch(this.options.conversationId));
       const saved = plan.reduce((n, e) => n + e.saved, 0) / 4;
-      if (plan.length && (tokens > threshold || saved >= elisionChunk(window))) {
+      if (plan.length && (saved > 0 || tokens > threshold)) {
         for (const e of plan) {
           await appendEntry(this.options.conversationId, {
             type: 'context_edit',
@@ -363,7 +364,7 @@ export class AgentLoop {
   async prepareRequest(): Promise<Request> {
     const branch = await activeBranch(this.options.conversationId);
     const messages = this.transformContext(
-      toModelMessages(branch, { vision: this.options.model.profile.vision, unverified: this.#unverified() }),
+      toModelMessages(branch, { vision: this.options.model.profile.vision, unverified: this.#unverified(), isolate: true }),
     );
     const tools = this.options.tools;
     const chars =
@@ -881,7 +882,7 @@ export class AgentLoop {
     const id = newId();
     emit({ type: 'message_start', id });
     let text = '';
-    const { reasoning, noneRetry } = turnEffort(model);
+    const { reasoning, noneRetry } = turnEffort(model, effortForTurn(model.reasoning, messages as never));
     const reply = await streamTurn({
       chat: model.chat,
       system: this.options.system,

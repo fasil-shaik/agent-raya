@@ -37,6 +37,14 @@ export function describeRoute(route: Route): string {
       return 'switched to the previous tab';
     case 'switch_tab':
       return `switched to tab ${route.index}`;
+    case 'scroll':
+      return route.to === 'top' || route.to === 'bottom' ? `scrolled to the ${route.to}` : `scrolled ${route.to}`;
+    case 'media':
+      return route.action === 'pause' ? 'paused the video' : 'played the video';
+    case 'mute':
+      return route.on ? 'muted the tab' : 'unmuted the tab';
+    case 'copy_url':
+      return 'copied the page address';
   }
 }
 
@@ -63,6 +71,27 @@ const hostOf = (url: string): string => {
     return url;
   }
 };
+
+/** Runs a small function in the page and its frames. Refused on pages the URL policy or the user's blocked list keep out. */
+async function inPage<R>(
+  tabId: number,
+  blocked: readonly string[],
+  func: (...args: never[]) => R,
+  args: unknown[] = [],
+  allFrames = false,
+): Promise<{ ok: true; results: R[] } | { ok: false; message: string }> {
+  const tab = await chrome.tabs.get(tabId);
+  const url = tab.url ?? '';
+  if (!/^https?:/i.test(url) || !isUrlAllowed(url, [], []) || isBlockedSite(url, blocked)) {
+    return { ok: false, message: 'I cannot do that on this page: it is a browser page or a site blocked in your Raya settings.' };
+  }
+  const out = await chrome.scripting.executeScript({
+    target: { tabId, allFrames },
+    func: func as (...a: unknown[]) => R,
+    args,
+  });
+  return { ok: true, results: out.map(r => r.result as R) };
+}
 
 export async function runRoute(route: Route, tabId: number, blocked: readonly string[]): Promise<RouteResult> {
   try {
@@ -123,6 +152,107 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
         if (t?.id === undefined) return { ok: false, message: `This window has no tab ${route.index}.` };
         await chrome.tabs.update(t.id, { active: true });
         return { ok: true, tabId: t.id, message: `Switched to tab ${route.index}. Done by code, no AI used.` };
+      }
+      case 'scroll': {
+        const r = await inPage(
+          tabId,
+          blocked,
+          (to: string) => {
+            const doc = document.scrollingElement || document.documentElement;
+            let el: Element = doc;
+            // A page whose main area scrolls inside a box (not the window): use the largest box that scrolls.
+            if (doc.scrollHeight <= doc.clientHeight + 4) {
+              let best = 0;
+              for (const e of Array.from(document.querySelectorAll('*'))) {
+                const st = getComputedStyle(e);
+                if (/(auto|scroll)/.test(st.overflowY) && e.scrollHeight > e.clientHeight + 4) {
+                  const area = e.clientWidth * e.clientHeight;
+                  if (area > best) {
+                    best = area;
+                    el = e;
+                  }
+                }
+              }
+            }
+            const step = Math.max(200, Math.round(el.clientHeight * 0.8));
+            const before = el.scrollTop;
+            if (to === 'top') el.scrollTo({ top: 0 });
+            else if (to === 'bottom') el.scrollTo({ top: el.scrollHeight });
+            else el.scrollBy({ top: to === 'down' ? step : -step });
+            return { moved: el.scrollTop !== before };
+          },
+          [route.to],
+        );
+        if (!r.ok) return { ok: false, message: r.message };
+        const moved = r.results[0]?.moved;
+        return {
+          ok: true,
+          message: moved
+            ? `${route.to === 'top' || route.to === 'bottom' ? `Scrolled to the ${route.to}` : `Scrolled ${route.to}`}. Done by code, no AI used.`
+            : `The page did not move${route.to === 'down' || route.to === 'bottom' ? ': it may already be at the bottom' : route.to === 'up' || route.to === 'top' ? ': it may already be at the top' : ''}.`,
+        };
+      }
+      case 'media': {
+        const r = await inPage(
+          tabId,
+          blocked,
+          (action: string) => {
+            const all = Array.from(document.querySelectorAll('video, audio')) as HTMLMediaElement[];
+            let n = 0;
+            for (const m of all) {
+              if (action === 'pause' && !m.paused) {
+                m.pause();
+                n++;
+              } else if (action === 'play' && m.paused && m.readyState > 0 && m.duration > 0) {
+                void m.play().catch(() => undefined);
+                n++;
+              }
+            }
+            return { found: all.length, changed: n };
+          },
+          [route.action],
+          true,
+        );
+        if (!r.ok) return { ok: false, message: r.message };
+        const found = r.results.reduce((a, x) => a + (x?.found ?? 0), 0);
+        const changed = r.results.reduce((a, x) => a + (x?.changed ?? 0), 0);
+        if (!found) return { ok: false, message: 'I found no video or audio on this page.' };
+        if (!changed) return { ok: true, message: route.action === 'pause' ? 'Nothing was playing.' : 'Nothing needed to start: it is already playing, or not ready.' };
+        return { ok: true, message: `${route.action === 'pause' ? 'Paused' : 'Played'} the video. Done by code, no AI used.` };
+      }
+      case 'mute':
+        await chrome.tabs.update(tabId, { muted: route.on });
+        return { ok: true, message: `${route.on ? 'Muted' : 'Unmuted'} the tab. Done by code, no AI used.` };
+      case 'copy_url': {
+        const tab = await chrome.tabs.get(tabId);
+        const url = tab.url ?? '';
+        if (!/^https?:/i.test(url) || isBlockedSite(url, blocked)) return { ok: false, message: 'I cannot copy the address of this page.' };
+        const r = await inPage(
+          tabId,
+          blocked,
+          (text: string) => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try {
+              ok = document.execCommand('copy');
+            } catch {
+              ok = false;
+            }
+            ta.remove();
+            return ok;
+          },
+          [url],
+        );
+        const copied = r.ok && r.results[0] === true;
+        return {
+          ok: true,
+          message: copied ? `Copied ${url}. Done by code, no AI used.` : `I could not reach the clipboard from this page. The address is ${url}`,
+        };
       }
     }
   } catch (error) {

@@ -3,7 +3,7 @@
 // actionable ancestor is dropped unless it is a form control; a native checkbox or radio that is not rendered is
 // promoted onto its visible label.
 import type { LayoutDocument, LayoutNode } from './layout';
-import { isNativeControl, isRendered, labelsOf, layoutHint, layoutRole, layoutSignal, nameSources } from './layout';
+import { looksLikeCode, isNativeControl, isRendered, labelsOf, layoutHint, layoutRole, layoutSignal, nameSources } from './layout';
 import type { ONode } from './outline';
 
 export interface EnrichStats {
@@ -162,7 +162,7 @@ export function enrichFrame(
     const digest = doc.digest(node.index);
     // A field is named by its aria-label, labels or title (the sources revalidation checks), never by what it holds:
     // a textarea's text or a select's options can be secrets.
-    const name = holdsValue(node)
+    const rawName = holdsValue(node)
       ? node.attrs['aria-label'] ||
         labelsOf(doc, node)
           .map(l => doc.text(l.index))
@@ -171,6 +171,7 @@ export function enrichFrame(
         node.attrs.title ||
         ''
       : doc.text(node.index) || node.attrs['aria-label'] || node.attrs.title || '';
+    const name = looksLikeCode(rawName) ? '' : rawName;
     if (existing && existing.kind === 'element') {
       // An outline node without a ref (for example a named group) becomes actionable in place.
       existing.actionable = true;
