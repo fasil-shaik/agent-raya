@@ -6,7 +6,7 @@ const held = new Set<string>();
 /** The name asked for each blob URL being saved. */
 const naming = new Map<string, string>();
 
-async function ensureOffscreen(): Promise<void> {
+export async function ensureOffscreen(): Promise<void> {
   const url = chrome.runtime.getURL(OFFSCREEN);
   const contexts = await chrome.runtime.getContexts({
     contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
@@ -15,8 +15,8 @@ async function ensureOffscreen(): Promise<void> {
   if (contexts.length) return;
   await chrome.offscreen.createDocument({
     url: OFFSCREEN,
-    reasons: [chrome.offscreen.Reason.BLOBS],
-    justification: 'Make blob URLs for files the agent saves',
+    reasons: [chrome.offscreen.Reason.BLOBS, chrome.offscreen.Reason.CLIPBOARD],
+    justification: 'Make blob URLs for files the agent saves, and copy text the user asked to copy',
   });
 }
 
@@ -124,4 +124,13 @@ export async function saveText(
     stopNaming(url);
     await revoke(url);
   }
+}
+
+/** Copies text to the clipboard from the offscreen document. False when the browser refused. */
+export async function copyText(text: string): Promise<boolean> {
+  await ensureOffscreen();
+  const answer = (await chrome.runtime.sendMessage({ target: 'offscreen', type: 'copy-text', text }).catch(() => null)) as {
+    ok?: boolean;
+  } | null;
+  return answer?.ok === true;
 }

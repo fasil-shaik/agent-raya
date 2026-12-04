@@ -40,3 +40,7 @@ Agent Raya is built on Nanobrowser.
 - Router: short site names (yt, gh, gm, ig, wa, wiki, gpt, so, hn ...), "search <site> for X", micro-commands by code (scroll up/down/top/bottom, play/pause video, mute/unmute tab, copy page address).
 - Snapshot labels: text inside style/script/noscript/template is never part of a label; stylesheet-looking labels are dropped (cap stays 120).
 - Context: older page snapshots are stubbed every turn (was: only past half the window); a standalone new message sees earlier runs as messages and final answers only; routine turns after a clean tool result ask for Low reasoning at most; `upload` is not sent when the conversation has no attached files.
+
+## Day 9 step E (Raya changes, no upstream code taken)
+- Copy page address now goes through the offscreen document (reason CLIPBOARD, permission clipboardWrite), so it works while the side panel has the focus.
+- Own shortcuts: "remember gk as <address>", "forget gk", "show my shortcuts"; kept in chrome.storage.local, used by the router, done by code.

@@ -56,6 +56,7 @@ import { checkSave } from '@src/agent/save-file';
 import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
 import { routeChain } from '@src/raya/router';
+import { loadAliases, parseShortcutCommand, runShortcutCommand } from '@src/raya/custom-aliases';
 import { desktopAppReply } from '@src/raya/desktop-apps';
 import { describeRoute, runRoute } from '@src/raya/router-exec';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
@@ -861,7 +862,9 @@ export class RunManager {
     if (!text && !files.length && !quotes.length) return;
     // Raya's fast path: leading explicit navigation or tab steps are run by plain code with no model call. What is
     // left (if anything) goes to the AI with a note of what was already done, so it starts from the page reached.
-    const chain = text && !files.length && !quotes.length && !startUrl ? routeChain(text) : null;
+    await loadAliases();
+    const shortcut = text && !files.length && !quotes.length && !startUrl ? parseShortcutCommand(text) : null;
+    const chain = !shortcut && text && !files.length && !quotes.length && !startUrl ? routeChain(text) : null;
     const done = chain?.steps.map(describeRoute) ?? [];
     const modelText =
       chain && chain.rest
@@ -896,6 +899,12 @@ export class RunManager {
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     if (startUrl) await openStartPage(command.tabId, startUrl);
+    if (shortcut) {
+      const done = await runShortcutCommand(shortcut);
+      await this.#notice(conversationId, done.message, done.ok ? 'info' : 'warn');
+      await this.#recordReply(conversationId, [done.message]);
+      return;
+    }
     const desktop = text && !files.length && !quotes.length && !startUrl ? desktopAppReply(text) : null;
     if (desktop) {
       await this.#notice(conversationId, desktop, 'info');

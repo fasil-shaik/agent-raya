@@ -1,7 +1,10 @@
 // The composer: a growing input where Enter sends and Shift+Enter adds a line (IME composition handled), ↑ recalls
 // earlier prompts, the mode menu and the model picker beside it, and Send (an arrow) turning into Stop while a run is
 // active.
+import { loadAliases, parseShortcutCommand } from '@src/raya/custom-aliases';
 import { routeChain } from '@src/raya/router';
+
+const routable = (v: string): boolean => !!v && (!!parseShortcutCommand(v) || !!routeChain(v));
 import { useEffect, useRef, useState } from 'react';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
@@ -387,9 +390,13 @@ export function Composer({
     if (text) el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT())}px`;
   }, [text]);
 
+  useEffect(() => {
+    void loadAliases();
+  }, []);
+
   const send = () => {
     const value = text.trim();
-    if ((!value && !((files.length || quotes.length) && !active)) || (!model && !routeChain(value))) return;
+    if ((!value && !((files.length || quotes.length) && !active)) || (!model && !routable(value))) return;
     onSend(value);
     setText('');
     setRecall(null);
@@ -654,7 +661,7 @@ export function Composer({
           ) : (
             <button
               type="button"
-              disabled={(!text.trim() && !files.length && !quotes.length) || (!model && !routeChain(text.trim()))}
+              disabled={(!text.trim() && !files.length && !quotes.length) || (!model && !routable(text.trim()))}
               aria-label={t('composer.send')}
               title={t('composer.send')}
               className="flex size-7 shrink-0 items-center justify-center rounded-full bg-nb-accent text-white shadow-sm transition-colors hover:bg-nb-accent-strong disabled:opacity-40 disabled:shadow-none disabled:hover:bg-nb-accent"

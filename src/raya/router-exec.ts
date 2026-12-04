@@ -1,6 +1,7 @@
 // Runs a Route from router.ts with plain Chrome calls. No model, no debugger, no API key. The URL policy applies:
 // dangerous schemes never reach here (the router only builds http and https), and the user's blocked sites are refused.
 import { isBlockedSite, isUrlAllowed } from '@src/browser-control';
+import { copyText } from '@src/extension/downloads';
 import type { Route } from './router';
 
 /** Waits for a tab to finish loading, so the next step (or the AI) starts from the page that was reached. */
@@ -227,31 +228,10 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
         const tab = await chrome.tabs.get(tabId);
         const url = tab.url ?? '';
         if (!/^https?:/i.test(url) || isBlockedSite(url, blocked)) return { ok: false, message: 'I cannot copy the address of this page.' };
-        const r = await inPage(
-          tabId,
-          blocked,
-          (text: string) => {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            let ok = false;
-            try {
-              ok = document.execCommand('copy');
-            } catch {
-              ok = false;
-            }
-            ta.remove();
-            return ok;
-          },
-          [url],
-        );
-        const copied = r.ok && r.results[0] === true;
+        const copied = await copyText(url);
         return {
           ok: true,
-          message: copied ? `Copied ${url}. Done by code, no AI used.` : `I could not reach the clipboard from this page. The address is ${url}`,
+          message: copied ? `Copied ${url}. Done by code, no AI used.` : `The browser did not let me use the clipboard. The address is ${url}`,
         };
       }
     }

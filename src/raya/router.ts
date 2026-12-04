@@ -82,6 +82,12 @@ export const SITE_ALIASES: Record<string, string> = {
   duckduckgo: 'https://duckduckgo.com',
 };
 
+/** The user's own shortcuts ("remember gk as https://keep.google.com"). Set by custom-aliases.ts; they win over built-ins. */
+let customAliases: Record<string, string> = {};
+export function setCustomAliases(map: Record<string, string>): void {
+  customAliases = map;
+}
+
 const ENGINES: Record<string, string> = {
   google: 'https://www.google.com/search?q=',
   youtube: 'https://www.youtube.com/results?search_query=',
@@ -283,8 +289,8 @@ export function routeCommand(text: string, defaultEngine = 'google'): Route | nu
     // "google sheets", "google docs": the brand word and a Google site name.
     if (rl.length === 2 && rl[0] === 'google' && rl[1] !== 'google' && SITE_ALIASES[rl[1]]?.includes('google.com')) { rest = rest.slice(1); rl = rl.slice(1); }
     if (rest.length !== 1) return null;
-    if (CHAIN.has(rl[0]) && !SITE_ALIASES[rl[0]]) return null;
-    const alias = SITE_ALIASES[rl[0]];
+    if (CHAIN.has(rl[0]) && !SITE_ALIASES[rl[0]] && !customAliases[rl[0]]) return null;
+    const alias = customAliases[rl[0]] ?? SITE_ALIASES[rl[0]];
     if (alias) return { kind: 'navigate', url: alias, newTab };
     const url = resolveAddress(rest[0]);
     return url ? { kind: 'navigate', url, newTab } : null;
