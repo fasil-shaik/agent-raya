@@ -47,3 +47,7 @@ Agent Raya is built on Nanobrowser.
 
 ## Step F (Dec 7): smaller fixed prompt
 - src/agent/tools.ts: tool schemas sent to the model no longer carry the timeoutMs field, the JS integer-range bounds, or string length bounds (the layer still enforces them). Tool schema text 29.6k -> 24.4k chars; first model call about 17% smaller.
+
+## Step G (Dec 7): skills v1
+- New src/raya/skillbook.ts (+ test): named, saved step lists. "save skill X: <steps>", "run X" (or just "X"), "show skills", "forget skill X", one {} placeholder for extra words. Stored in chrome.storage.local (raya.skillbook).
+- src/extension/run-manager.ts: a replayed skill goes down the same router-chain path as typed text (code runs the leading steps, the AI gets the rest). Confirm rules are unchanged. The older src/raya/skills.ts format is untouched and not yet used.

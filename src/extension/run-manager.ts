@@ -57,6 +57,7 @@ import { conversationMarkdown, exportName } from '@src/agent/export';
 import { isBlockedSite, quote } from '@src/browser-control';
 import { routeChain } from '@src/raya/router';
 import { loadAliases, parseShortcutCommand, runShortcutCommand } from '@src/raya/custom-aliases';
+import { expandSkill, loadSkills, parseSkillCommand, runSkillCommand } from '@src/raya/skillbook';
 import { desktopAppReply } from '@src/raya/desktop-apps';
 import { describeRoute, runRoute } from '@src/raya/router-exec';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
@@ -864,11 +865,16 @@ export class RunManager {
     // left (if anything) goes to the AI with a note of what was already done, so it starts from the page reached.
     await loadAliases();
     const shortcut = text && !files.length && !quotes.length && !startUrl ? parseShortcutCommand(text) : null;
-    const chain = !shortcut && text && !files.length && !quotes.length && !startUrl ? routeChain(text) : null;
+    const plain = text && !files.length && !quotes.length && !startUrl;
+    const skillCmd = !shortcut && plain ? parseSkillCommand(text, await loadSkills()) : null;
+    const replay = skillCmd?.kind === 'run' ? expandSkill((await loadSkills())[skillCmd.name], skillCmd.arg) : null;
+    // A replayed skill goes down the same path as typed text; the chat still shows what the user typed.
+    const effective = replay?.ok ? replay.text : text;
+    const chain = !shortcut && (!skillCmd || replay?.ok) && plain ? routeChain(effective) : null;
     const done = chain?.steps.map(describeRoute) ?? [];
     const modelText =
       chain && chain.rest
-        ? `${text}\n\n[Raya already did these steps by code, so do not repeat them: ${done.join('; ')}. Do only what remains: ${chain.rest}]`
+        ? `${effective}\n\n[Raya already did these steps by code, so do not repeat them: ${done.join('; ')}. Do only what remains: ${chain.rest}]`
         : text;
     const entry = await appendEntry(conversationId, {
       type: 'message',
@@ -899,6 +905,12 @@ export class RunManager {
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     if (startUrl) await openStartPage(command.tabId, startUrl);
+    if (skillCmd && !(skillCmd.kind === 'run' && replay?.ok)) {
+      const out = skillCmd.kind === 'run' ? { ok: false, message: (replay as { message: string }).message } : await runSkillCommand(skillCmd);
+      await this.#notice(conversationId, out.message, out.ok ? 'info' : 'warn');
+      await this.#recordReply(conversationId, [out.message]);
+      return;
+    }
     if (shortcut) {
       const done = await runShortcutCommand(shortcut);
       await this.#notice(conversationId, done.message, done.ok ? 'info' : 'warn');
