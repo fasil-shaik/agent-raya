@@ -42,7 +42,7 @@ const GROUPS: Record<string, AgentTool['group']> = {
 
 /** Parameters the wrapper sets or the session decides, removed from what the model sees. */
 const HIDDEN: Record<string, string[]> = {
-  '*': ['observe'],
+  '*': ['observe', 'timeoutMs'],
   ask_user: ['timeoutMs'],
   // The agent names attached files by id; the wrapper turns them into bytes.
   upload: ['paths', 'attachments'],
@@ -66,8 +66,21 @@ function withAttachmentIds(schema: unknown): unknown {
   };
 }
 
+/** Drops limits that only add size: the integer range of a JS number, and string length bounds (the layer still checks them). */
+function slim(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(slim);
+  if (!node || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    if ((k === 'minimum' || k === 'maximum') && typeof v === 'number' && Math.abs(v) >= Number.MAX_SAFE_INTEGER) continue;
+    if (k === 'maxLength' || k === 'minLength') continue;
+    out[k] = slim(v);
+  }
+  return out;
+}
+
 function schemaWithout(schema: unknown, hidden: string[]): unknown {
-  const s = { ...(schema as Record<string, unknown>) };
+  const s = { ...(slim(schema) as Record<string, unknown>) };
   delete s.$schema;
   if (s.properties && typeof s.properties === 'object') {
     const props = { ...(s.properties as Record<string, unknown>) };

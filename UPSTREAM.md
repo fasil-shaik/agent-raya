@@ -44,3 +44,6 @@ Agent Raya is built on Nanobrowser.
 ## Day 9 step E (Raya changes, no upstream code taken)
 - Copy page address now goes through the offscreen document (reason CLIPBOARD, permission clipboardWrite), so it works while the side panel has the focus.
 - Own shortcuts: "remember gk as <address>", "forget gk", "show my shortcuts"; kept in chrome.storage.local, used by the router, done by code.
+
+## Step F (Dec 7): smaller fixed prompt
+- src/agent/tools.ts: tool schemas sent to the model no longer carry the timeoutMs field, the JS integer-range bounds, or string length bounds (the layer still enforces them). Tool schema text 29.6k -> 24.4k chars; first model call about 17% smaller.
