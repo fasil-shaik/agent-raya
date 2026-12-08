@@ -54,3 +54,7 @@ Agent Raya is built on Nanobrowser.
 
 ## Step H (Dec 8): fewer tools sent per run
 - src/agent/tools.ts + run-manager.ts: fill_form, hover and handle_dialog are only offered to a run when the user's messages contain matching words (plain regex, no model). First call on a plain question: about 8.3k to 6.65k input tokens. New test: src/agent/__tests__/tools-lazy.test.ts.
+
+## Step I (Dec 8): router false-positive tests and crew scaffolding (off, not wired)
+- src/raya/__tests__/router-falsepos.test.ts: 14 phrases that look like commands but must go to the AI, plus 2 documented partial takes.
+- src/raya/crew/ (memory.ts, lookout.ts, roles.ts + tests): session memory in chrome.storage.session with secret refusal, retry-twice-then-escalate, step limit 15; code-first Lookout; role tool subsets and prompts; Captain plan parser. Flag raya.crew.enabled, default off. NOT connected to the run loop: no crew run has happened yet.
