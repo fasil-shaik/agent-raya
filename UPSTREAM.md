@@ -61,3 +61,6 @@ Agent Raya is built on Nanobrowser.
 
 ## Step J (Dec 8): optional dark mode toggle
 - src/side-panel/App.tsx: a sun/moon button in the panel header switches light and dark; stored in the existing settings.theme (also in Settings > General). src/store/settings.ts: default theme is now 'light' (was 'system'), so dark mode is off unless chosen.
+
+## Step K (Dec 8): Bosun dispatcher for the crew prototype (off, not wired)
+- src/raya/crew/bosun.ts: plain-code task queue (no model): dependency order, parallel independent tasks with a cap, one tab held by one worker, Lookout check before releasing dependents, retry once then back to the Captain (max 2 replans), global step and token caps, cancel for the whole queue, confirm before risky tasks, state saved after every change. memory.ts now holds tasks[] in the agreed format; roles.ts parses the Captain's task list and rejects circular needs. 13 unit tests. Not connected to the run loop; no model has run through it.

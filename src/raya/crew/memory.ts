@@ -6,16 +6,22 @@ const KEY = 'raya.crew.session';
 export const STEP_LIMIT = 15;
 
 export type Role = 'navigator' | 'scout' | 'scribe';
-export interface PlanStep {
+export type TaskStatus = 'todo' | 'doing' | 'checking' | 'done' | 'failed' | 'cancelled';
+/** One unit of work the Captain writes and the Bosun hands out. */
+export interface Task {
   id: number;
-  role: Role;
-  step: string;
-  status: 'todo' | 'doing' | 'done' | 'failed';
+  worker: Role;
+  goal: string;
+  /** Ids of tasks that must be done first. */
+  needs: number[];
+  status: TaskStatus;
   tries: number;
+  maxSteps: number;
+  result: string | null;
 }
 export interface CrewMemory {
   goal: string;
-  plan: PlanStep[];
+  tasks: Task[];
   facts: Record<string, string>;
   page: { url: string; tabId: number | null };
   lastError: string | null;
@@ -26,7 +32,7 @@ const SECRET = /(password|passwd|secret|token|api[-_ ]?key|bearer|authorization|
 
 export const emptyMemory = (goal: string): CrewMemory => ({
   goal,
-  plan: [],
+  tasks: [],
   facts: {},
   page: { url: '', tabId: null },
   lastError: null,
@@ -56,22 +62,15 @@ export function putFact(m: CrewMemory, key: string, value: string): CrewMemory {
   return { ...m, facts: { ...m.facts, [key]: value.slice(0, 500) } };
 }
 
-/** The slice one role may read: the goal, its own steps, and only the facts and page it needs. */
-export function sliceFor(m: CrewMemory, role: Role): Pick<CrewMemory, 'goal' | 'page' | 'lastError'> & { steps: PlanStep[]; facts: Record<string, string> } {
+/** The slice one role may read: the goal, its own open tasks, and only the facts and page it needs. */
+export function sliceFor(m: CrewMemory, role: Role): Pick<CrewMemory, 'goal' | 'page' | 'lastError'> & { tasks: Task[]; facts: Record<string, string> } {
   return {
     goal: m.goal,
     page: m.page,
     lastError: m.lastError,
-    steps: m.plan.filter(s => s.role === role && s.status !== 'done'),
+    tasks: m.tasks.filter(t => t.worker === role && t.status !== 'done'),
     facts: role === 'scout' ? {} : m.facts,
   };
-}
-
-/** Marks the next step as failed once, or tells the caller to escalate to the Captain after two retries. */
-export function recordFailure(m: CrewMemory, id: number, error: string): { memory: CrewMemory; escalate: boolean } {
-  const plan = m.plan.map(s => (s.id === id ? { ...s, tries: s.tries + 1, status: s.tries + 1 >= 3 ? ('failed' as const) : ('todo' as const) } : s));
-  const step = plan.find(s => s.id === id);
-  return { memory: { ...m, plan, lastError: error.slice(0, 300) }, escalate: !!step && step.tries >= 3 };
 }
 
 /** The step limit: true when the run must stop. */
