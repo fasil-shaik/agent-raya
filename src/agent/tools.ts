@@ -167,3 +167,21 @@ export const PAGE_ACTIONS = new Set([
   'handle_dialog',
   'upload',
 ]);
+
+/**
+ * Tools left out of a run unless the user's messages hint at needing them (about 1.2k tokens a call between them).
+ * Words are matched by plain code, no model. A miss only costs a few more calls: `set` and `click` still do the same
+ * work field by field, and a dialog or hover need shows up in the user's next message.
+ */
+const ON_DEMAND: Record<string, RegExp> = {
+  fill_form: /\b(fill|form|sign ?up|sign ?in|log ?in|register|checkout|check out|apply|application|survey|enter|details|address|submit|subscribe|book|contact|name|email|password)\b/i,
+  hover: /\b(hover|menu|dropdown|drop-down|tooltip|mouse ?over|flyout|submenu)\b/i,
+  handle_dialog: /\b(dialog|alert|prompt|popup|pop-up|confirm|beforeunload|leave page|are you sure)\b/i,
+};
+
+/** The tools to switch off for a run, from the text of the user's messages. */
+export function lazyToolsOff(userText: string): string[] {
+  return Object.entries(ON_DEMAND)
+    .filter(([, re]) => !re.test(userText))
+    .map(([name]) => name);
+}

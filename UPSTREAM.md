@@ -51,3 +51,6 @@ Agent Raya is built on Nanobrowser.
 ## Step G (Dec 7): skills v1
 - New src/raya/skillbook.ts (+ test): named, saved step lists. "save skill X: <steps>", "run X" (or just "X"), "show skills", "forget skill X", one {} placeholder for extra words. Stored in chrome.storage.local (raya.skillbook).
 - src/extension/run-manager.ts: a replayed skill goes down the same router-chain path as typed text (code runs the leading steps, the AI gets the rest). Confirm rules are unchanged. The older src/raya/skills.ts format is untouched and not yet used.
+
+## Step H (Dec 8): fewer tools sent per run
+- src/agent/tools.ts + run-manager.ts: fill_form, hover and handle_dialog are only offered to a run when the user's messages contain matching words (plain regex, no model). First call on a plain question: about 8.3k to 6.65k input tokens. New test: src/agent/__tests__/tools-lazy.test.ts.

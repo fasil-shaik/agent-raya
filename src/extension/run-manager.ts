@@ -5,7 +5,7 @@ import type { LoopEnd } from '@src/agent/loop';
 import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
-import { toolsForRun } from '@src/agent/tools';
+import { lazyToolsOff, toolsForRun } from '@src/agent/tools';
 import { toDisplay } from '@src/agent/display';
 import {
   activeBranch,
@@ -1378,7 +1378,14 @@ export class RunManager {
         const hasFiles = branchNow.some(
           e => e.type === 'message' && e.message.parts.some(p => p.type === 'attachment'),
         );
-        const tools = toolsForRun({ vision: model.profile.vision, disabled: hasFiles ? [] : ['upload'] });
+        const userText = branchNow
+          .flatMap(e => (e.type === 'message' && e.message.role === 'user' ? e.message.parts : []))
+          .map(p => (p.type === 'text' ? p.text : ''))
+          .join('\n');
+        const tools = toolsForRun({
+          vision: model.profile.vision,
+          disabled: [...(hasFiles ? [] : ['upload']), ...lazyToolsOff(userText)],
+        });
         const loop = new AgentLoop({
           conversationId,
           runId,
