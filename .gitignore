@@ -15,3 +15,13 @@ coverage
 # Measurement runs write raw data here
 fixtures/.results
 rust/target/
+
+# Raw test output and logs never go in the repo
+*.log
+*.jsonl
+req-*.json
+usage.log
+bench*.mjs
+results-*.json
+.env.*
+!.env.example

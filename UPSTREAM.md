@@ -64,3 +64,7 @@ Agent Raya is built on Nanobrowser.
 
 ## Step K (Dec 8): Bosun dispatcher for the crew prototype (off, not wired)
 - src/raya/crew/bosun.ts: plain-code task queue (no model): dependency order, parallel independent tasks with a cap, one tab held by one worker, Lookout check before releasing dependents, retry once then back to the Captain (max 2 replans), global step and token caps, cancel for the whole queue, confirm before risky tasks, state saved after every change. memory.ts now holds tasks[] in the agreed format; roles.ts parses the Captain's task list and rejects circular needs. 13 unit tests. Not connected to the run loop; no model has run through it.
+
+## Step L (Dec 8): saved skill falls back to the AI when a step fails; ignore rules
+- src/extension/run-manager.ts: if a replayed skill's step fails (not for blocked sites, and only when a model is set), the AI gets a note: what code already did, what failed, the saved steps; it must snapshot first and not repeat finished steps. Otherwise it stops and says so, as before.
+- .gitignore: *.log, *.jsonl, req-*.json, bench*.mjs, results-*.json, .env.* (except .env.example).

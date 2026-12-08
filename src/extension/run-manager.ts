@@ -927,11 +927,33 @@ export class RunManager {
       await this.permissions.ready();
       let tabId = command.tabId;
       const said: string[] = [];
+      let handedOver = false;
       for (const step of chain.steps) {
         const result = await runRoute(step, tabId, this.permissions.blockedSites());
         await this.#notice(conversationId, result.message, result.ok ? 'info' : 'warn');
         said.push(result.message);
         if (!result.ok) {
+          // A saved skill whose step fails (page changed, tab gone, site blocked) hands over to the AI with a plain note:
+          // what code already did, what failed, and the full saved steps. The AI looks before it acts; nothing is
+          // replayed blind. Without a model, or for typed text, it stops and says so as before.
+          if (replay?.ok && command.model && !result.message.includes('blocked in your Raya settings')) {
+            const did = said.slice(0, -1).join(' ');
+            await appendEntry(conversationId, {
+              type: 'message',
+              message: {
+                role: 'user',
+                parts: [
+                  {
+                    type: 'text',
+                    text: `${NOTE_LABEL} the user replayed a saved skill, "${replay.text}". Raya ran the steps before the failing one by code (${did || 'none'}). The next step failed: ${result.message} Do not repeat finished steps and do not guess: take a snapshot, then finish what the skill asks, and say that the saved skill did not run cleanly.]`,
+                  },
+                ],
+              },
+              appOwned: { kind: 'notice' },
+            });
+            handedOver = true;
+            break;
+          }
           await this.#recordReply(conversationId, said);
           return;
         }
@@ -940,7 +962,7 @@ export class RunManager {
           await this.#shareTab(connection, conversationId, tabId, 'user');
         }
       }
-      if (!chain.rest) {
+      if (!chain.rest && !handedOver) {
         await this.#recordReply(conversationId, said);
         return;
       }
