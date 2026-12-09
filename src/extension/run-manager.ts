@@ -60,6 +60,10 @@ import { loadAliases, parseShortcutCommand, runShortcutCommand } from '@src/raya
 import { expandSkill, loadSkills, parseSkillCommand, runSkillCommand } from '@src/raya/skillbook';
 import { desktopAppReply } from '@src/raya/desktop-apps';
 import { describeRoute, runRoute } from '@src/raya/router-exec';
+import { DEFAULT_LIMITS, runQueue } from '@src/raya/crew/bosun';import { needsConfirm as stepNeedsConfirm } from '@src/raya/crew/roles';
+import { crewEnabled, emptyMemory, save as saveCrewMemory } from '@src/raya/crew/memory';
+import type { CrewMemory } from '@src/raya/crew/memory';
+import { captainPlan, runWorker as runCrewTask } from '@src/raya/crew/worker';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
@@ -70,6 +74,8 @@ import type { DebtEntry } from '@src/agent/completion';
 import { Journal } from './journal';
 import type { Sink } from './journal';
 import { livePair, ModelUnavailable, resolveModel } from './models';
+import type { ResolvedModel } from '@src/agent/run';
+import { assistantDisplay } from '@src/agent/display';
 import { count, deleteKeepingChoices, noteActivity, observe, runEnded, runModel, runStarted } from './analytics';
 
 /** How a run ended: success, partial, failed, stopped, capped or interrupted. */
@@ -971,6 +977,16 @@ export class RunManager {
         return;
       }
     }
+    // The crew (off by default, `raya.crew.enabled`): the Captain plans, the Bosun hands tasks out, workers act and the
+    // Lookout checks each result. A goal that pays, deletes or submits goes to the single agent, which asks first.
+    if (text && !stepNeedsConfirm(effective) && (await crewEnabled())) {
+      await this.#runCrew(
+        conversationId,
+        modelText,
+        command.model ? { model: command.model, reasoning: command.reasoning } : undefined,
+      );
+      return;
+    }
     // The run takes the pair this message carried, whatever was chosen since.
     this.#launch(
       conversationId,
@@ -1473,6 +1489,148 @@ export class RunManager {
         if (!controller.signal.aborted) await this.#sendQueued(conversationId);
         // `/compact` that reached the run after its last turn is done now.
         if (loopRef?.compactionPending && !this.#runs.has(conversationId)) await this.#compact(conversationId);
+      }
+    })();
+    this.#runs.set(conversationId, { runId, controller, done });
+    void this.#watchdog();
+    void done.then(() => this.#watchdog());
+  }
+
+  /**
+   * The crew, behind `raya.crew.enabled` (off by default). The Captain writes the plan; the Bosun hands tasks out with
+   * their dependencies and a parallel cap; each worker acts with only its role's tools; the Lookout checks a result
+   * before what needs it is released; a task that failed twice goes back to the Captain. Workers run a short loop of
+   * their own, not the full agent loop: no guards and no debt ledger, since the Lookout is the check here. Every tool
+   * call still goes through the session, so the write policy, blocked sites and hand-over rules apply unchanged.
+   */
+  async #runCrew(conversationId: string, goal: string, pair?: LivePair): Promise<void> {
+    let model: ResolvedModel;
+    try {
+      model = await resolveModel(pair ?? (await livePair(conversationId)));
+    } catch (error) {
+      // No model, or one that will not load: the ordinary path says so in its own words.
+      if (error instanceof ModelUnavailable) {
+        await this.#notice(conversationId, error.message, 'error');
+        return;
+      }
+      throw error;
+    }
+    await this.#notice(conversationId, 'Crew: the Captain is writing the plan.', 'info');
+    const plan = await captainPlan(goal, null, { model }, new AbortController().signal);
+    if (!plan?.tasks.length) {
+      await this.#notice(conversationId, 'Crew: no plan came back, so Raya does this as one agent.', 'info');
+      this.#launch(conversationId, undefined, pair);
+      return;
+    }
+    const controller = new AbortController();
+    const runId = newId();
+    const done = (async () => {
+      const conversation = (await getConversation(conversationId))!;
+      const now = new Date().toISOString();
+      const record: RunRecord = {
+        conversationId,
+        runId,
+        leafEntryId: conversation.leafId,
+        status: 'running',
+        steering: [],
+        turns: 0,
+        usage: ZERO_USAGE,
+        debt: [],
+        guards: EMPTY_GUARDS,
+        tabs: conversation.tabs,
+        startedAt: now,
+        updatedAt: now,
+      };
+      this.#records.set(conversationId, record);
+      noteActivity('run');
+      await this.#setStatus(record, 'running');
+      let state: 'done' | 'failed' | 'cancelled' | 'limit' = 'failed';
+      try {
+        const session = await this.#openSession(conversationId);
+        record.tabs = session.tabIds();
+        const layer = layerPort(session, this.border);
+        const tabs = await layer.tabs().catch(() => null);
+        const active = tabs?.tabs.find(t => t.tabId === tabs.activeTabId);
+        const ports = {
+          model,
+          call: async (tool: string, args: Record<string, unknown>, signal: AbortSignal) => {
+            const result = await layer.call(tool, args, signal);
+            return { ok: result.ok, text: result.text ?? '' };
+          },
+        };
+        const memory: CrewMemory = {
+          ...emptyMemory(goal),
+          tasks: plan.tasks,
+          page: { url: active?.url ?? '', tabId: active?.tabId ?? null },
+        };
+        await saveCrewMemory(memory);
+        const said: string[] = [];
+        const summary = await runQueue(
+          memory,
+          {
+            runWorker: async (task, mem, signal) => {
+              await this.#notice(conversationId, `Crew ${task.id} (${task.worker}): ${task.goal}`, 'info');
+              const out = await runCrewTask(task, mem, ports, signal);
+              said.push(`${task.id}. ${task.goal}: ${out.ok ? 'done' : `failed${out.error ? ` (${out.error})` : ''}`}`);
+              return out;
+            },
+            // Plain code decides first: a result is accepted when the worker says it succeeded with something to show.
+            lookout: async (_task, result) => result.ok && result.result.trim().length > 0,
+            captainReplan: async (failed, mem) => {
+              const again = await captainPlan(
+                goal,
+                mem,
+                ports,
+                controller.signal,
+                `task ${failed.id} ("${failed.goal}") did not pass: ${mem.lastError ?? 'the check did not pass'}`,
+              );
+              return again?.tasks ?? [];
+            },
+            save: saveCrewMemory,
+            confirm: async task => {
+              await this.#notice(
+                conversationId,
+                `Crew: "${task.goal}" pays, deletes or submits, which the crew does not do on its own. That step was stopped.`,
+                'warn',
+              );
+              return false;
+            },
+            needsConfirm: task => stepNeedsConfirm(task.goal),
+          },
+          controller.signal,
+          DEFAULT_LIMITS,
+        );
+        state = summary.state;
+        const tasks = summary.memory.tasks;
+        const finished = tasks.filter(t => t.status === 'done');
+        const answer = finished
+          .map(t => t.result)
+          .filter((r): r is string => !!r && r.trim().length > 0)
+          .join('\n\n');
+        await this.#notice(
+          conversationId,
+          `Crew ${state === 'done' ? 'finished' : `stopped (${state})`}: ${finished.length} of ${tasks.length} tasks done, ${summary.tokens} tokens.${summary.memory.lastError ? ` Last error: ${summary.memory.lastError}` : ''}`,
+          state === 'done' ? 'info' : 'warn',
+        );
+        if (answer || said.length) {
+          // The answer is a real message, not a notice: it is what the user reads and what the next run sees.
+          const entry = await appendEntry(conversationId, {
+            type: 'message',
+            message: { role: 'assistant', parts: [{ type: 'text', text: answer || said.join(' ') }] },
+          });
+          this.emit(conversationId, { type: 'message_end', entry: assistantDisplay(entry) });
+        }
+      } catch (error) {
+        const message = error instanceof ModelUnavailable ? error.message : `The crew run failed: ${String(error)}`;
+        await this.#notice(conversationId, message, 'error');
+        state = 'failed';
+      } finally {
+        await this.#setStatus(record, controller.signal.aborted ? 'stopped' : state === 'done' ? 'done' : 'failed');
+        this.#runs.delete(conversationId);
+        this.#records.delete(conversationId);
+        this.broker.withdrawAll(conversationId);
+        await this.#closeSession(conversationId);
+        if (!controller.signal.aborted) await this.#sendQueued(conversationId);
       }
     })();
     this.#runs.set(conversationId, { runId, controller, done });

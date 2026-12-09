@@ -68,3 +68,9 @@ Agent Raya is built on Nanobrowser.
 ## Step L (Dec 8): saved skill falls back to the AI when a step fails; ignore rules
 - src/extension/run-manager.ts: if a replayed skill's step fails (not for blocked sites, and only when a model is set), the AI gets a note: what code already did, what failed, the saved steps; it must snapshot first and not repeat finished steps. Otherwise it stops and says so, as before.
 - .gitignore: *.log, *.jsonl, req-*.json, bench*.mjs, results-*.json, .env.* (except .env.example).
+
+## Step M (Dec 9): the crew runs, behind the flag (first worker wired end to end)
+- src/raya/crew/worker.ts (+ test): the two model calls the crew makes. A worker is a short loop of its own with only its role's tools (snapshot and done for every role), every tool call going through the session, so the write policy, blocked sites and hand-over rules are unchanged. The Captain is one call with no browser tools, its reply parsed into tasks; a malformed reply is asked once more.
+- src/raya/crew/roles.ts: the Captain's role choice is corrected by plain code when it hands an action to the read-only scout (a scout has no click, so the step was silently dropped); the Captain prompt now says which role does what.
+- src/extension/run-manager.ts: `raya.crew.enabled` (default off) sends a plain text request down the crew path: plan, queue, workers, Lookout, replan. Stop cancels the queue, the run shows as running/finished/stopped like any run, and the answer is written as a real assistant message. A goal that pays, deletes or submits goes to the single agent, which asks first. No plan means the single agent runs it.
+- Workers do not have the full agent loop's guards or debt ledger; the Lookout is the check. Measured on the bench tasks, not yet on real sites.
