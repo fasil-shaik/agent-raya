@@ -74,3 +74,9 @@ Agent Raya is built on Nanobrowser.
 - src/raya/crew/roles.ts: the Captain's role choice is corrected by plain code when it hands an action to the read-only scout (a scout has no click, so the step was silently dropped); the Captain prompt now says which role does what.
 - src/extension/run-manager.ts: `raya.crew.enabled` (default off) sends a plain text request down the crew path: plan, queue, workers, Lookout, replan. Stop cancels the queue, the run shows as running/finished/stopped like any run, and the answer is written as a real assistant message. A goal that pays, deletes or submits goes to the single agent, which asks first. No plan means the single agent runs it.
 - Workers do not have the full agent loop's guards or debt ledger; the Lookout is the check. Measured on the bench tasks, not yet on real sites.
+
+## Step N (Dec 10): crew loop guard, report step, honest Lookout, one-worker mode
+- src/raya/crew/worker.ts: a step repeated word for word is not sent to the browser a third time; the worker is told once, and a task that keeps repeating ends with "the worker kept repeating the same step" instead of burning its steps. The last allowed step offers only `done`, so a task that ran out of room still ends with an honest report.
+- src/raya/crew/lookout.ts: `admitsFailure` - a summary that says it could not finish, ran out of steps or did not open the thing is not a pass, even when `done` said success.
+- src/raya/crew/memory.ts, roles.ts: the `worker` role (every tool) for one-worker mode, and the Captain's default maxSteps 6.
+- src/extension/run-manager.ts: `raya.crew.solo` (config B) has the Captain plan, then one generalist do the tasks in order with the parallel cap at 1.

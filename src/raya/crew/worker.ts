@@ -23,6 +23,8 @@ export interface WorkerPorts {
 
 /** The tools a role does not have: everything outside its list. `snapshot` and `done` stay for every role. */
 export function offFor(role: Task['worker']): string[] {
+  // The generalist of one-worker mode has every tool, so nothing is switched off for it.
+  if (role === 'worker') return [];
   const allowed = new Set<string>(ROLE_TOOLS[role]);
   return allTools()
     .map(t => t.name)
@@ -57,13 +59,20 @@ export async function runWorker(
   let steps = 0;
   let tokens = 0;
   let text = '';
+  // A step repeated word for word made no progress: told once, then the task ends instead of burning its steps.
+  const seen = new Map<string, number>();
+  let repeated = 0;
   while (steps < task.maxSteps) {
     if (signal.aborted) return { ok: false, result: text.slice(0, 500), steps, tokens, error: 'stopped' };
+    // The last step is the report: only `done` is offered, so a task that ran out of room still ends with an answer
+    // instead of a silent stop (the same idea as the main loop's salvage call).
+    const last = steps === task.maxSteps - 1;
+    if (last) messages.push({ role: 'user', content: 'You are out of steps. Finish now with done and an honest summary of what you found or what stopped you.' });
     const reply = await streamTurn({
       chat: model.chat,
       system: ROLE_PROMPTS[task.worker],
       messages,
-      tools: toolDefs,
+      tools: last ? { done: toolDefs.done } : toolDefs,
       maxOutputTokens: requestOutputLimit(model.profile),
       reasoning: model.reasoning,
       signal,
@@ -87,6 +96,22 @@ export async function runWorker(
     messages.push({ role: 'assistant', content: said as never });
     const results: unknown[] = [];
     for (const c of reply.toolCalls) {
+      const signature = `${c.toolName}:${JSON.stringify(c.input ?? {})}`;
+      const times = (seen.get(signature) ?? 0) + 1;
+      seen.set(signature, times);
+      if (times > 2) {
+        repeated++;
+        results.push({
+          type: 'tool-result',
+          toolCallId: c.toolCallId,
+          toolName: c.toolName,
+          output: {
+            type: 'error-text',
+            value: 'you already did this exact step twice and it did not work. Do something different, or finish with done and say what stopped you.',
+          },
+        });
+        continue;
+      }
       if (c.invalid) {
         results.push({
           type: 'tool-result',
@@ -107,6 +132,9 @@ export async function runWorker(
       });
     }
     messages.push({ role: 'tool', content: results as never });
+    if (repeated >= 2) {
+      return { ok: false, result: text.slice(0, 500), steps, tokens, error: 'the worker kept repeating the same step' };
+    }
   }
   return { ok: false, result: text.slice(0, 500), steps, tokens, error: 'the worker used all its steps' };
 }

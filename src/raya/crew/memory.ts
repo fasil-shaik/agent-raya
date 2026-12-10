@@ -2,10 +2,13 @@
 // Kept in chrome.storage.session (survives service-worker restarts, cleared when the browser closes), never in
 // worker variables. No passwords, keys or tokens are ever stored here: put() refuses secret-looking values.
 export const CREW_FLAG_KEY = 'raya.crew.enabled';
+/** One-worker mode: the Captain plans, then a single generalist does every task in order (config B). */
+export const CREW_SOLO_KEY = 'raya.crew.solo';
 const KEY = 'raya.crew.session';
 export const STEP_LIMIT = 15;
 
-export type Role = 'navigator' | 'scout' | 'scribe';
+// `worker` is the generalist of one-worker mode: it has every tool and does the whole job alone.
+export type Role = 'navigator' | 'scout' | 'scribe' | 'worker';
 export type TaskStatus = 'todo' | 'doing' | 'checking' | 'done' | 'failed' | 'cancelled';
 /** One unit of work the Captain writes and the Bosun hands out. */
 export interface Task {
@@ -44,6 +47,10 @@ export const looksSecret = (text: string): boolean => SECRET.test(text);
 
 export async function crewEnabled(): Promise<boolean> {
   const v = (await globalThis.chrome?.storage?.local?.get(CREW_FLAG_KEY))?.[CREW_FLAG_KEY];
+  return v === true;
+}
+export async function crewSolo(): Promise<boolean> {
+  const v = (await globalThis.chrome?.storage?.local?.get(CREW_SOLO_KEY))?.[CREW_SOLO_KEY];
   return v === true;
 }
 export async function load(): Promise<CrewMemory | null> {

@@ -61,7 +61,8 @@ import { expandSkill, loadSkills, parseSkillCommand, runSkillCommand } from '@sr
 import { desktopAppReply } from '@src/raya/desktop-apps';
 import { describeRoute, runRoute } from '@src/raya/router-exec';
 import { DEFAULT_LIMITS, runQueue } from '@src/raya/crew/bosun';import { needsConfirm as stepNeedsConfirm } from '@src/raya/crew/roles';
-import { crewEnabled, emptyMemory, save as saveCrewMemory } from '@src/raya/crew/memory';
+import { admitsFailure } from '@src/raya/crew/lookout';
+import { crewEnabled, crewSolo, emptyMemory, save as saveCrewMemory } from '@src/raya/crew/memory';
 import type { CrewMemory } from '@src/raya/crew/memory';
 import { captainPlan, runWorker as runCrewTask } from '@src/raya/crew/worker';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
@@ -1522,6 +1523,12 @@ export class RunManager {
       this.#launch(conversationId, undefined, pair);
       return;
     }
+    // One-worker mode (config B): the Captain still plans, then one generalist does every task in order, alone.
+    const solo = await crewSolo();
+    const planned = solo
+      ? plan.tasks.map((task, i) => ({ ...task, worker: 'worker' as const, needs: i ? [plan.tasks[i - 1].id] : [] }))
+      : plan.tasks;
+    if (solo) await this.#notice(conversationId, 'Crew: one worker will do the plan in order.', 'info');
     const controller = new AbortController();
     const runId = newId();
     const done = (async () => {
@@ -1560,7 +1567,7 @@ export class RunManager {
         };
         const memory: CrewMemory = {
           ...emptyMemory(goal),
-          tasks: plan.tasks,
+          tasks: planned,
           page: { url: active?.url ?? '', tabId: active?.tabId ?? null },
         };
         await saveCrewMemory(memory);
@@ -1574,8 +1581,10 @@ export class RunManager {
               said.push(`${task.id}. ${task.goal}: ${out.ok ? 'done' : `failed${out.error ? ` (${out.error})` : ''}`}`);
               return out;
             },
-            // Plain code decides first: a result is accepted when the worker says it succeeded with something to show.
-            lookout: async (_task, result) => result.ok && result.result.trim().length > 0,
+            // Plain code decides first: a result is accepted when the worker says it succeeded with something to show
+            // and does not say in words that it could not finish.
+            lookout: async (_task, result) =>
+              result.ok && result.result.trim().length > 0 && !admitsFailure(result.result),
             captainReplan: async (failed, mem) => {
               const again = await captainPlan(
                 goal,
@@ -1598,7 +1607,7 @@ export class RunManager {
             needsConfirm: task => stepNeedsConfirm(task.goal),
           },
           controller.signal,
-          DEFAULT_LIMITS,
+          solo ? { ...DEFAULT_LIMITS, maxParallel: 1 } : DEFAULT_LIMITS,
         );
         state = summary.state;
         const tasks = summary.memory.tasks;

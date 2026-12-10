@@ -145,3 +145,33 @@ describe('role choice by code', () => {
     expect(plan?.tasks.map(t => t.worker)).toEqual(['navigator', 'scout', 'scribe', 'navigator']);
   });
 });
+
+describe('the loop guard and the generalist', () => {
+  it('tells the worker once, then ends a task that repeats the same step', async () => {
+    const same = { toolCalls: [call('snapshot', { tabId: 4 }, 'c1')] };
+    const scripted = new ScriptedModel([same, same, same, same]);
+    const s = session(() => ({ ok: true, text: 'the same page' }));
+    const out = await runWorker(task({ maxSteps: 4 }), emptyMemory('g'), { model: model(scripted), call: s.call }, new AbortController().signal);
+    expect(out.ok).toBe(false);
+    expect(out.error).toMatch(/repeating the same step/);
+    // The third and fourth identical calls are not sent to the browser at all.
+    expect(s.calls).toHaveLength(2);
+    const told = JSON.stringify(scripted.calls[3].prompt);
+    expect(told).toContain('already did this exact step twice');
+  });
+
+  it('a different step each turn is not stopped by the guard', async () => {
+    const scripted = new ScriptedModel([
+      { toolCalls: [call('snapshot', { tabId: 4 }, 'c1')] },
+      { toolCalls: [call('snapshot', { tabId: 5 }, 'c2')] },
+      { ...done('Read both tabs.'), usage: { input: 10, output: 5 } },
+    ]);
+    const out = await runWorker(task(), emptyMemory('g'), { model: model(scripted), call: session(() => ({ ok: true, text: 'x' })).call }, new AbortController().signal);
+    expect(out.ok).toBe(true);
+    expect(out.steps).toBe(3);
+  });
+
+  it('the generalist role has every tool', () => {
+    expect(offFor('worker')).toEqual([]);
+  });
+});
