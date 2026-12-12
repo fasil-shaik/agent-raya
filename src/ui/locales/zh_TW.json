@@ -463,5 +463,9 @@
   "notice.reasoningDropped": "此模型不接受推理設定；將不使用該設定繼續。",
   "notice.imagesDropped": "此模型不接受圖片；將不使用圖片繼續。",
   "notice.stopped": "已停止 · 接下來要 Raya 做什麼？",
-  "privacy.none": "Raya 不會傳送任何分析資料、使用統計或心跳。你的對話和設定只儲存在此瀏覽器中。頁面內容和你的訊息只會傳送給你選擇的模型供應商。"
+  "privacy.none": "Raya 不會傳送任何分析資料、使用統計或心跳。你的對話和設定只儲存在此瀏覽器中。頁面內容和你的訊息只會傳送給你選擇的模型供應商。",
+  "composer.voiceLocalUnavailableTitle": "此裝置上的語音無法使用",
+  "composer.voiceLocalUnavailable": "此瀏覽器沒有所選語言的本機語音。請在設定中選擇語音模型，或改用其他聽寫語言。",
+  "composer.voiceLocalPackTitle": "無法下載語音套件",
+  "composer.voiceLocalPack": "本機語音套件由 Chrome 保存，而此瀏覽器拒絕下載。請在一般 Chrome 視窗中重試，或在設定中選擇語音模型。"
 }

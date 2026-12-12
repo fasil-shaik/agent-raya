@@ -463,5 +463,9 @@
   "notice.reasoningDropped": "This model did not take the reasoning setting; continuing without it.",
   "notice.imagesDropped": "This model did not take images; continuing without them.",
   "notice.stopped": "Stopped · What should Raya do instead?",
-  "privacy.none": "Raya sends no analytics, no usage counts and no pings. Your conversations and settings stay in this browser. Page content and your messages go only to the model provider you choose."
+  "privacy.none": "Raya sends no analytics, no usage counts and no pings. Your conversations and settings stay in this browser. Page content and your messages go only to the model provider you choose.",
+  "composer.voiceLocalUnavailableTitle": "Voice on this device is not available",
+  "composer.voiceLocalUnavailable": "This browser has no on-device speech for the chosen language. Choose a voice model in Settings, or pick another dictation language.",
+  "composer.voiceLocalPackTitle": "The speech pack could not be downloaded",
+  "composer.voiceLocalPack": "Chrome keeps the on-device speech pack, and this browser refused to download it. Try again in a normal Chrome window, or choose a voice model in Settings."
 }

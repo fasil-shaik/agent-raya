@@ -588,6 +588,8 @@ export function App() {
         quotes={quotes}
         onRemoveQuote={index => setQuotes(current => current.filter((_, i) => i !== index))}
         transcribe={transcribe}
+        // No provider voice model: the microphone uses the device's own recognizer (free, nothing leaves the browser).
+        localSpeech={voice ? null : { lang: voiceLanguage(settings.dictationLanguage) }}
         onOpenSettings={section => void chrome.tabs.create({ url: chrome.runtime.getURL(`/options.html#${section}`) })}
         onAttach={list => void attach(list)}
         onScreenshot={() =>

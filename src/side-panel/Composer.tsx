@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav } from '@src/ui/voice';
+import { installLocalPack, localSpeechState, startLocalSpeech } from '@src/ui/voice-local';
+import type { LocalSpeech } from '@src/ui/voice-local';
 import { t } from '@src/ui/i18n';
 import type { MessageKey } from '@src/ui/i18n';
 import type { SavedShortcut } from '@src/store/shortcuts';
@@ -178,6 +180,7 @@ export function Composer({
   onScreenshot,
   onRemoveFile,
   transcribe,
+  localSpeech,
   onOpenSettings,
   quotes = [],
   onRemoveQuote,
@@ -216,6 +219,10 @@ export function Composer({
    * Without it, no microphone button.
    */
   transcribe?: ((audio: Uint8Array) => Promise<string>) | null;
+  /**
+   * Speech on this device (Chrome's own recognizer, no key, no network): used when no provider voice model is chosen.
+   */
+  localSpeech?: { lang?: string } | null;
   /** Opens Settings at Providers (where the voice model is chosen) or Permissions (the microphone). */
   onOpenSettings?: (section: 'providers' | 'permissions') => void;
   /** Selections to send with the next message, as quote chips. */
@@ -249,6 +256,7 @@ export function Composer({
     setVoice(next);
   };
   const recorder = useRef<Recorder | null>(null);
+  const local = useRef<LocalSpeech | null>(null);
   const alive = useRef(true);
   /** The microphone page while it is open, with what to do when it closes. */
   const permissionPage = useRef<{ onClosed?: (tabId: number) => void } | null>(null);
@@ -273,6 +281,8 @@ export function Composer({
       alive.current = false;
       recorder.current?.cancel();
       recorder.current = null;
+      local.current?.stop();
+      local.current = null;
       const onClosed = permissionPage.current?.onClosed;
       if (onClosed) chrome.tabs.onRemoved.removeListener(onClosed);
     };
@@ -305,13 +315,56 @@ export function Composer({
     }
   };
 
+  /** Listens on this device; what it hears goes into the input as it is recognized. */
+  const startListening = async (config: { lang?: string }): Promise<void> => {
+    setVoiceNotice(null);
+    setPhase('starting');
+    // The pack is Chrome's, not ours: say plainly when this browser cannot fetch it, instead of failing mid-listen.
+    const state = await localSpeechState(config.lang);
+    if (state === 'unsupported' || state === 'unavailable') {
+      setPhase('idle');
+      return setVoiceNotice({ title: 'composer.voiceLocalUnavailableTitle', text: t('composer.voiceLocalUnavailable') });
+    }
+    if (state === 'downloadable' && !(await installLocalPack(config.lang))) {
+      setPhase('idle');
+      return setVoiceNotice({ title: 'composer.voiceLocalPackTitle', text: t('composer.voiceLocalPack') });
+    }
+    try {
+      local.current = startLocalSpeech({
+        lang: config.lang,
+        onText: (said, final) => {
+          if (final && alive.current) setText(before => (before.trim() ? `${before.replace(/\s+$/, '')} ${said}` : said));
+        },
+        onEnd: () => {
+          local.current = null;
+          if (!alive.current) return;
+          setPhase('idle');
+          input.current?.focus();
+        },
+        onError: code =>
+          setVoiceNotice({ title: 'composer.voiceErrorTitle', text: t('composer.voiceError', { error: code }) }),
+      });
+      setPhase('recording');
+    } catch (error) {
+      setPhase('idle');
+      setVoiceNotice({
+        title: 'composer.voiceErrorTitle',
+        text: t('composer.voiceError', { error: (error as Error).message || String(error) }),
+      });
+    }
+  };
+
   /**
    * Starts a recording when nothing else is going on. The first time, the microphone page asks for access, and a
    * recording starts when it closes with access given.
    */
   const startRecording = async (retried: boolean): Promise<void> => {
     if (phase.current !== 'idle') return;
-    if (!latest.current.transcribe) return needsModel();
+    // No provider voice model: listen with the device's own recognizer, which costs nothing and keeps the audio local.
+    if (!latest.current.transcribe) {
+      if (latest.current.localSpeech) return void startListening(latest.current.localSpeech);
+      return needsModel();
+    }
     setVoiceNotice(null);
     setPhase('starting');
     const result = await Recorder.start(() => void latest.current.finish());
@@ -362,12 +415,13 @@ export function Composer({
   };
 
   /** Voice input: press to record, press again to stop. */
-  const pressMic = () => void (phase.current === 'recording' ? finishRecording() : startRecording(false));
+  const pressMic = () =>
+    void (phase.current === 'recording' ? (local.current ? local.current.stop() : finishRecording()) : startRecording(false));
 
   // Callbacks that outlive this render (a recording that ends by itself, the microphone page closing) use what is
   // current then.
-  const latest = useRef({ transcribe, finish: finishRecording, start: startRecording });
-  latest.current = { transcribe, finish: finishRecording, start: startRecording };
+  const latest = useRef({ transcribe, localSpeech, finish: finishRecording, start: startRecording });
+  latest.current = { transcribe, localSpeech, finish: finishRecording, start: startRecording };
   // Files go with a new message; a queued message carries text only.
   const canAttach = !!onAttach && !active && !noModel;
   // A full message takes no more files until one is removed; a drop or paste then says so.
@@ -614,7 +668,7 @@ export function Composer({
             onReasoning={next => onReasoning?.(next)}
           />
           <span className="flex-1" />
-          {transcribe !== undefined ? (
+          {transcribe !== undefined || localSpeech ? (
             <>
               {voice === 'recording' ? (
                 <span className="shrink-0 text-xs tabular-nums text-red-600 dark:text-red-300" aria-hidden="true">

@@ -80,3 +80,8 @@ Agent Raya is built on Nanobrowser.
 - src/raya/crew/lookout.ts: `admitsFailure` - a summary that says it could not finish, ran out of steps or did not open the thing is not a pass, even when `done` said success.
 - src/raya/crew/memory.ts, roles.ts: the `worker` role (every tool) for one-worker mode, and the Captain's default maxSteps 6.
 - src/extension/run-manager.ts: `raya.crew.solo` (config B) has the Captain plan, then one generalist do the tasks in order with the parallel cap at 1.
+
+## Step O (Dec 12): voice on this device (Chrome's own recognizer, no key)
+- src/ui/voice-local.ts (+ test): the local speech path. Asks the browser what it can do for a language (`ready`, `downloadable`, `unavailable`, `unsupported`), installs the language pack, and listens with `processLocally` so no audio leaves the machine. Not Whisper: it is the speech model Chrome ships, which needs no key and no network once the pack is on the machine.
+- src/side-panel/Composer.tsx, App.tsx: when no provider voice model is chosen, the microphone uses the device's own recognizer and what it hears goes into the input as it is finalized. A chosen provider model still wins. When the browser cannot fetch its pack, the panel says so plainly instead of failing mid-listen.
+- Checked in real Chrome 157 (headless Linux): the microphone appears with no voice model, and pressing it reaches the local path and shows the pack notice. The language pack could not be installed in this Chrome (`install()` returns false, state stays downloadable), so transcription itself is unverified here.
