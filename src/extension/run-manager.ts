@@ -58,6 +58,8 @@ import { isBlockedSite, quote } from '@src/browser-control';
 import { routeChain } from '@src/raya/router';
 import { loadAliases, parseShortcutCommand, runShortcutCommand } from '@src/raya/custom-aliases';
 import { expandSkill, loadSkills, parseSkillCommand, runSkillCommand } from '@src/raya/skillbook';
+import { parseSaveRunCommand, skippedPhrase, stepsFromRun, stepsText } from '@src/raya/record-skill';
+import type { RunStep } from '@src/raya/record-skill';
 import { desktopAppReply } from '@src/raya/desktop-apps';
 import { describeRoute, runRoute } from '@src/raya/router-exec';
 import { DEFAULT_LIMITS, runQueue } from '@src/raya/crew/bosun';import { needsConfirm as stepNeedsConfirm } from '@src/raya/crew/roles';
@@ -912,6 +914,40 @@ export class RunManager {
     // What happened to the files is said after the message they came with.
     for (const warning of warnings) await this.#notice(conversationId, warning, 'warn');
     if (startUrl) await openStartPage(command.tabId, startUrl);
+    // "save this as a skill lists": the run that just finished becomes a skill, with no model call. Only the steps code
+    // can replay are kept; a run that clicked or typed is refused with a plain reason rather than saving half a job.
+    // The user's own messages mark where a run starts; notes Raya writes for itself are `appOwned` and do not count.
+    const saveRun = plain ? parseSaveRunCommand(text) : null;
+    if (saveRun) {
+      const branch = await activeBranch(conversationId);
+      const users = branch.map(e => e.type === 'message' && e.message.role === 'user' && !e.appOwned);
+      const previous = users.slice(0, users.lastIndexOf(true)).lastIndexOf(true);
+      const run: RunStep[] = [];
+      for (const e of branch.slice(previous + 1)) {
+        if (e.type !== 'message' || e.message.role !== 'assistant') continue;
+        for (const part of e.message.parts)
+          if (part.type === 'tool-call')
+            run.push({ tool: part.toolName, input: (part.input ?? {}) as Record<string, unknown> });
+      }
+      const recorded = stepsFromRun(run);
+      let said: { ok: boolean; message: string };
+      if (saveRun.kind === 'refused') said = { ok: false, message: saveRun.reason };
+      else if (!recorded.steps.length)
+        said = {
+          ok: false,
+          message:
+            'I did not save it: there is nothing in this run a skill can replay. A skill keeps opening pages, scrolling and tab steps; this run was only reading.',
+        };
+      else if (recorded.skipped.length)
+        said = {
+          ok: false,
+          message: `I did not save it: this run also ${skippedPhrase(recorded.skipped)}, and a skill cannot repeat that safely on a page that has changed. Write it by hand if you want: save skill ${saveRun.name}: ${stepsText(recorded.steps)}.`,
+        };
+      else said = await runSkillCommand({ kind: 'save', name: saveRun.name, steps: stepsText(recorded.steps) });
+      await this.#notice(conversationId, said.message, said.ok ? 'info' : 'warn');
+      await this.#recordReply(conversationId, [said.message]);
+      return;
+    }
     if (skillCmd && !(skillCmd.kind === 'run' && replay?.ok)) {
       const out = skillCmd.kind === 'run' ? { ok: false, message: (replay as { message: string }).message } : await runSkillCommand(skillCmd);
       await this.#notice(conversationId, out.message, out.ok ? 'info' : 'warn');
