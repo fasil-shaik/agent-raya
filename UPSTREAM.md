@@ -100,3 +100,7 @@ Agent Raya is built on Nanobrowser.
 ## Step R (Dec 15): region of interest, and the correction that a crop does not save tokens
 - Measured again on gemini-3.5-flash-lite, five crops of the same 1440x900 screen: full 1,093 tokens, 700x400 1,101, 1440x200 1,069, 400x300 1,065, 300x200 1,081. Then a 64x64 crop alone: 1,090. Two images in one request: 2,182. Text alone: 1. So an image costs about 1,090 tokens whatever its size on this model, and the only lever is how many images are sent. This corrects the earlier claim that a crop cuts tokens; it does not. A crop still cuts bytes (72 KB to 1 KB) and encode time, which helps upload latency, not cost.
 - src/raya/desktop/crop.ts (+ 5 tests): the box that changed between two frames on a coarse grid, the crop of it, and padding around it. Useful for sending a small payload and for pointing the model at what moved; not a token saving.
+
+## Step S (Dec 15): the panel's side of sharing the screen
+- src/side-panel/screen-share.ts (+ 3 tests): the picker and the frames. `shareScreen()` asks once through getDisplayMedia and keeps the stream; `drawFrame` draws the whole screen or one region straight from the video into a canvas (no full-frame readback) and gives both the pixels and a JPEG. `active()` follows Chrome's own "stop sharing" bar, and a declined picker comes back as a plain reason.
+- Not wired to a button or to the loop yet: the tool that asks for a frame is the next step, and the picker cannot run in a headless browser, so it is unit-tested only.

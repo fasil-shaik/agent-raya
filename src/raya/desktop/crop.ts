@@ -52,12 +52,18 @@ export function changedRegion(previous: Frame, next: Frame, cells = 16, threshol
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
+/** A region clamped to a frame of this size: the box a crop or a draw may use. */
+export function clampRegion(size: { width: number; height: number }, region: Region): Region {
+  const x = Math.max(0, Math.min(region.x, size.width - 1));
+  const y = Math.max(0, Math.min(region.y, size.height - 1));
+  const width = Math.max(1, Math.min(region.width, size.width - x));
+  const height = Math.max(1, Math.min(region.height, size.height - y));
+  return { x, y, width, height };
+}
+
 /** The pixels of a region, clamped to the frame. A region that is empty returns a 1x1 frame rather than throwing. */
 export function cropFrame(frame: Frame, region: Region): Frame {
-  const x = Math.max(0, Math.min(region.x, frame.width - 1));
-  const y = Math.max(0, Math.min(region.y, frame.height - 1));
-  const width = Math.max(1, Math.min(region.width, frame.width - x));
-  const height = Math.max(1, Math.min(region.height, frame.height - y));
+  const { x, y, width, height } = clampRegion(frame, region);
   const pixels = new Uint8ClampedArray(width * height * 4);
   for (let row = 0; row < height; row++) {
     const from = ((y + row) * frame.width + x) * 4;
