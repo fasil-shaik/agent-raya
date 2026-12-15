@@ -255,13 +255,27 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
             });
             const hits = candidates.filter(el => nameOf(el) === want);
             if (hits.length !== 1) return { count: hits.length };
-            (hits[0] as HTMLElement).click();
+            const target = hits[0] as HTMLElement;
+            // A control that submits a form is never clicked by code: the confirmation gate lives on the AI path, and a
+            // code click here would send the form with no card and no mode check. It goes to the AI instead.
+            const tag = target.tagName.toLowerCase();
+            const type = (target.getAttribute('type') ?? '').toLowerCase();
+            const submits =
+              (tag === 'button' && (type === 'submit' || (type === '' && !!target.closest('form')))) ||
+              (tag === 'input' && (type === 'submit' || type === 'image'));
+            if (submits) return { count: 1, blocked: 'submit' };
+            target.click();
             return { count: 1 };
           },
           [route.text],
         );
         if (!found.ok) return { ok: false, message: found.message };
         const count = found.results[0]?.count ?? 0;
+        if (found.results[0]?.blocked === 'submit')
+          return {
+            ok: false,
+            message: `"${route.text}" submits a form, so it needs the AI and its confirmation before anything is sent.`,
+          };
         if (count === 1) return { ok: true, message: `Clicked "${route.text}". Done by code, no AI used.` };
         return {
           ok: false,
@@ -300,6 +314,14 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
             const hits = fields.filter(el => labelOf(el) === want);
             if (hits.length !== 1) return { count: hits.length };
             const el = hits[0] as HTMLInputElement;
+            // A password, a card number, a code or a PIN is the user's step, never a code step: the AI path refuses these
+            // with a hand-over card, and typing one here would skip that.
+            const secret = /password|passwd|card|cvv|cvc|security code|one[- ]?time|otp|\bpin\b|ssn|social security/i;
+            const looksSecret =
+              (el.getAttribute('type') ?? '').toLowerCase() === 'password' ||
+              secret.test(labelOf(el)) ||
+              secret.test(el.getAttribute('autocomplete') ?? '');
+            if (looksSecret) return { count: 1, blocked: 'secret' };
             el.focus();
             if (el.isContentEditable) {
               el.textContent = args.value;
@@ -318,6 +340,8 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
         );
         if (!typed.ok) return { ok: false, message: typed.message };
         const count = typed.results[0]?.count ?? 0;
+        if (typed.results[0]?.blocked === 'secret')
+          return { ok: false, message: `"${route.field}" is a secret field, so typing there is your step, not Raya's.` };
         if (count === 1) return { ok: true, message: `Typed into "${route.field}". Done by code, no AI used.` };
         return {
           ok: false,
