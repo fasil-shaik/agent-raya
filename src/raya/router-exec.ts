@@ -46,6 +46,10 @@ export function describeRoute(route: Route): string {
       return route.on ? 'muted the tab' : 'unmuted the tab';
     case 'copy_url':
       return 'copied the page address';
+    case 'click_text':
+      return `clicked "${route.text}"`;
+    case 'type_text':
+      return `typed into "${route.field}"`;
   }
 }
 
@@ -224,6 +228,105 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
       case 'mute':
         await chrome.tabs.update(tabId, { muted: route.on });
         return { ok: true, message: `${route.on ? 'Muted' : 'Unmuted'} the tab. Done by code, no AI used.` };
+      case 'click_text': {
+        const found = await inPage(
+          tabId,
+          blocked,
+          (needle: string) => {
+            const norm = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const want = norm(needle);
+            const nameOf = (el: Element): string => {
+              const aria = norm(el.getAttribute('aria-label'));
+              if (aria) return aria;
+              const text = norm((el as HTMLElement).innerText);
+              if (text) return text;
+              const title = norm(el.getAttribute('title'));
+              if (title) return title;
+              const value = norm((el as HTMLInputElement).value);
+              return value;
+            };
+            const candidates = Array.from(
+              document.querySelectorAll('a, button, [role="button"], input[type="submit"], input[type="button"], summary'),
+            ).filter(el => {
+              const box = el.getBoundingClientRect();
+              if (box.width < 1 || box.height < 1) return false;
+              const style = getComputedStyle(el as HTMLElement);
+              return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
+            });
+            const hits = candidates.filter(el => nameOf(el) === want);
+            if (hits.length !== 1) return { count: hits.length };
+            (hits[0] as HTMLElement).click();
+            return { count: 1 };
+          },
+          [route.text],
+        );
+        if (!found.ok) return { ok: false, message: found.message };
+        const count = found.results[0]?.count ?? 0;
+        if (count === 1) return { ok: true, message: `Clicked "${route.text}". Done by code, no AI used.` };
+        return {
+          ok: false,
+          message:
+            count === 0
+              ? `Nothing on the page is named "${route.text}", so this needs the AI.`
+              : `${count} things on the page are named "${route.text}", so this needs the AI.`,
+        };
+      }
+      case 'type_text': {
+        const typed = await inPage(
+          tabId,
+          blocked,
+          (args: { value: string; field: string }) => {
+            const norm = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const want = norm(args.field);
+            const labelOf = (el: Element): string => {
+              const direct = norm(el.getAttribute('aria-label')) || norm(el.getAttribute('placeholder')) || norm(el.getAttribute('name'));
+              if (direct) return direct;
+              const id = el.getAttribute('id');
+              if (id) {
+                const label = document.querySelector(`label[for="${CSS.escape(id)}"]`);
+                if (label) return norm(label.textContent);
+              }
+              const wrapping = el.closest('label');
+              return wrapping ? norm(wrapping.textContent) : '';
+            };
+            const fields = Array.from(
+              document.querySelectorAll('input:not([type="hidden"]), textarea, [contenteditable="true"]'),
+            ).filter(el => {
+              const input = el as HTMLInputElement;
+              if (input.disabled || input.readOnly) return false;
+              const box = el.getBoundingClientRect();
+              return box.width >= 1 && box.height >= 1;
+            });
+            const hits = fields.filter(el => labelOf(el) === want);
+            if (hits.length !== 1) return { count: hits.length };
+            const el = hits[0] as HTMLInputElement;
+            el.focus();
+            if (el.isContentEditable) {
+              el.textContent = args.value;
+            } else {
+              // React and friends keep their own value: the native setter is what their listeners notice.
+              const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+              const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+              if (setter) setter.call(el, args.value);
+              else el.value = args.value;
+            }
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return { count: 1 };
+          },
+          [{ value: route.text, field: route.field }],
+        );
+        if (!typed.ok) return { ok: false, message: typed.message };
+        const count = typed.results[0]?.count ?? 0;
+        if (count === 1) return { ok: true, message: `Typed into "${route.field}". Done by code, no AI used.` };
+        return {
+          ok: false,
+          message:
+            count === 0
+              ? `There is no field named "${route.field}", so this needs the AI.`
+              : `${count} fields are named "${route.field}", so this needs the AI.`,
+        };
+      }
       case 'copy_url': {
         const tab = await chrome.tabs.get(tabId);
         const url = tab.url ?? '';

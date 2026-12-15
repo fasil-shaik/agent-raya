@@ -976,11 +976,14 @@ export class RunManager {
         await this.#notice(conversationId, result.message, result.ok ? 'info' : 'warn');
         said.push(result.message);
         if (!result.ok) {
-          // A saved skill whose step fails (page changed, tab gone, site blocked) hands over to the AI with a plain note:
-          // what code already did, what failed, and the full saved steps. The AI looks before it acts; nothing is
-          // replayed blind. Without a model, or for typed text, it stops and says so as before.
-          if (replay?.ok && command.model && !result.message.includes('blocked in your Raya settings')) {
+          // A step code could not do hands over to the AI with a plain note: what code already did and what failed.
+          // Code first for the routine steps, the AI only when stuck. A blocked site is not a hand-over: that is the
+          // user's own setting, and the AI must not go around it.
+          if (command.model && !result.message.includes('blocked in your Raya settings')) {
             const did = said.slice(0, -1).join(' ');
+            const what = replay?.ok
+              ? `the user replayed a saved skill, "${replay.text}"`
+              : 'Raya tried the leading steps by code';
             await appendEntry(conversationId, {
               type: 'message',
               message: {
@@ -988,7 +991,7 @@ export class RunManager {
                 parts: [
                   {
                     type: 'text',
-                    text: `${NOTE_LABEL} the user replayed a saved skill, "${replay.text}". Raya ran the steps before the failing one by code (${did || 'none'}). The next step failed: ${result.message} Do not repeat finished steps and do not guess: take a snapshot, then finish what the skill asks, and say that the saved skill did not run cleanly.]`,
+                    text: `${NOTE_LABEL} ${what}. The steps before the failing one were done by code (${did || 'none'}). The next step failed: ${result.message} Do not repeat finished steps and do not guess: take a snapshot, then finish what was asked, and say plainly if the by-code step did not work.]`,
                   },
                 ],
               },

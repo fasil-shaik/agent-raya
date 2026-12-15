@@ -19,16 +19,26 @@ export type Route =
   | { kind: 'scroll'; to: 'up' | 'down' | 'top' | 'bottom' }
   | { kind: 'media'; action: 'play' | 'pause' }
   | { kind: 'mute'; on: boolean }
-  | { kind: 'copy_url' };
+  | { kind: 'copy_url' }
+  /** Click the one element whose accessible name is exactly this text. Resolved on the page; not unique means the AI. */
+  | { kind: 'click_text'; text: string }
+  /** Type into the one field whose label, placeholder or name is exactly this. */
+  | { kind: 'type_text'; text: string; field: string };
 
 const MAX_LEN = 200;
 const FILLER_LEAD = new Set([
   'please', 'hey', 'hi', 'hello', 'raya', 'can', 'could', 'would', 'you', 'kindly', 'just', 'now', 'ok', 'okay', 'will',
 ]);
 const CHAIN = new Set(['and', 'then', 'also', 'after', 'afterwards', 'before', 'once', 'while', 'but', 'so']);
+/** Words that point at a place or a thing rather than name it: a code click on these would guess. */
+const AMBIGUOUS_TARGET = new Set([
+  'first', 'second', 'third', 'fourth', 'fifth', 'last', 'next', 'previous', 'prev', 'result', 'results', 'link', 'links',
+  'button', 'buttons', 'menu', 'option', 'options', 'it', 'that', 'this', 'them', 'there', 'here', 'one', 'any', 'all',
+]);
 const ACTION = new Set([
   'click', 'open', 'book', 'buy', 'find', 'tell', 'summarize', 'summarise', 'compare', 'fill', 'send', 'add', 'select',
-  'download', 'read', 'show', 'pick', 'order', 'sign', 'log', 'login', 'pay', 'check', 'get', 'copy', 'save',
+  'download', 'read', 'show', 'pick', 'order', 'sign', 'log', 'login', 'pay', 'check', 'get', 'copy', 'save', 'type',
+  'enter', 'tap', 'press',
 ]);
 
 /** Named sites. Fixed on purpose: a guessed "<name>.com" could be somebody else's site. */
@@ -295,6 +305,52 @@ export function routeCommand(text: string, defaultEngine = 'google'): Route | nu
     const url = resolveAddress(rest[0]);
     return url ? { kind: 'navigate', url, newTab } : null;
   }
+  // Click by name: "click Item 42", "click the Send button". Only the phrase is parsed here; the page decides whether
+  // exactly one element carries that name, and anything else goes to the AI.
+  for (const prefix of [['click', 'on', 'the'], ['click', 'the'], ['click', 'on'], ['click'], ['press', 'the'], ['tap']]) {
+    if (!startsWith(lt, prefix) || lt.length <= prefix.length) continue;
+    let target = tokens.slice(prefix.length);
+    let tl = lt.slice(prefix.length);
+    if (tl.length >= 2 && ['button', 'link', 'tab'].includes(tl[tl.length - 1])) { target = target.slice(0, -1); tl = tl.slice(0, -1); }
+    if (!target.length || target.length > 8) continue;
+    if (tl.some(w => CHAIN.has(w))) continue;
+    // "the first result", "that link", "it": a place or a pronoun, not a name. Only a real name is worth a code click.
+    if (tl.some(w => AMBIGUOUS_TARGET.has(w))) continue;
+    if (tl.every(w => /^[0-9]+$/.test(w))) continue;
+    return { kind: 'click_text', text: target.join(' ').replace(/[.!?]+$/, '') };
+  }
+
+  // Typing: "type Ravi in Name", "type ravi@example.com into Email", "fill Name with Ravi".
+  const typeForms: Array<[string[], 'type' | 'fill']> = [
+    [['type'], 'type'],
+    [['enter'], 'type'],
+    [['fill', 'in'], 'fill'],
+    [['fill'], 'fill'],
+  ];
+  for (const [prefix, form] of typeForms) {
+    if (!startsWith(lt, prefix) || lt.length <= prefix.length + 1) continue;
+    const restTokens = tokens.slice(prefix.length);
+    const restLower = lt.slice(prefix.length);
+    const split = form === 'type' ? [' into ', ' in ', ' inside '] : [' with '];
+    let at = -1;
+    let sep = '';
+    for (const candidate of split) {
+      const i = ` ${restLower.join(' ')} `.lastIndexOf(candidate);
+      if (i > 0 && (at < 0 || i > at)) { at = i; sep = candidate.trim(); }
+    }
+    if (at < 0) continue;
+    const joined = restTokens.join(' ');
+    const before = joined.slice(0, at).trim();
+    const after = joined.slice(at + sep.length).trim();
+    const [value, field] = form === 'type' ? [before, after] : [after, before];
+    if (!value || !field || value.length > 200 || field.length > 60) continue;
+    // A value or a field that carries the next clause is not a value or a field: let the chain split there.
+    const carries = (v: string) =>
+      /\bthen\b/i.test(v) || /\band\s+(click|open|type|enter|fill|tap|press|go|search|select)\b/i.test(v);
+    if (carries(value) || carries(field)) continue;
+    return { kind: 'type_text', text: value, field };
+  }
+
   // A lone address with no verb.
   if (tokens.length === 1 && (lt[0].includes('.') || lt[0].includes('://'))) {
     const url = resolveAddress(tokens[0]);
