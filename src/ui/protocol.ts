@@ -25,6 +25,8 @@ export type ContextRef =
   { kind: 'tab'; tabId: number } | { kind: 'selection'; text: string; url: string; title: string };
 
 export type PanelCommand =
+  /** The answer to a `screen-request`: the frame, or why there is none. */
+  | { type: 'screen-frame'; conversationId: string; requestId: string; dataUrl?: string; error?: string }
   /** The panel of `tabId` shows the conversation the tab belongs to, or an empty one. */
   | { type: 'subscribe'; tabId: number; conversationId?: string | null; sinceSeq?: number }
   | {
@@ -215,6 +217,8 @@ export type PanelEventBody =
       live?: LivePair;
     }
   | { type: 'queue'; items: QueuedMessage[]; returned?: QueuedMessage[] }
+  /** The agent asked to see the screen; the panel answers with a `screen-frame` command. */
+  | { type: 'screen-request'; requestId: string; region?: { x: number; y: number; width: number; height: number } }
   | { type: 'usage'; turn: Usage; total: Usage }
   | { type: 'history'; items: ConversationSummary[] }
   | { type: 'tabs'; tabs: ScopeTab[] }

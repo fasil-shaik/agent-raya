@@ -14,6 +14,8 @@ import { Composer, pickModel, sameModel } from './Composer';
 import type { LauncherItem, ModelChoice, PendingFile } from './Composer';
 import { attachmentKind, MAX_FILE, MAX_FILES } from '@src/store/attachments';
 import { voiceLanguage, voiceSetup } from '@src/ui/voice';
+import { shareScreen } from './screen-share';
+import type { ScreenShare } from './screen-share';
 import { transcribeAudio } from '@src/llm/transcribe';
 import { newId, putBlob } from '@src/store/conversations';
 import { INITIAL, isActive, reduce } from './state';
@@ -167,6 +169,26 @@ export function App() {
   useEffect(() => void setLanguage(settings.uiLanguage), [settings.uiLanguage]);
   useEffect(() => applyTheme(settings.theme), [settings.theme]);
 
+  // The shared screen, for the agent's `screen` tool: one picker, then frames on demand.
+  const share = useRef<ScreenShare | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const toggleShare = useCallback(async () => {
+    if (share.current) {
+      share.current.stop();
+      share.current = null;
+      setSharing(false);
+      return;
+    }
+    const started = await shareScreen();
+    if ('error' in started) {
+      setShareError(started.error);
+      return;
+    }
+    share.current = started;
+    setSharing(true);
+  }, []);
+  const [shareError, setShareError] = useState<string | null>(null);
+
   useEffect(() => {
     let created: PanelClient | null = null;
     panelTabId()
@@ -176,6 +198,21 @@ export function App() {
         created.onEvent(event => {
           // An export arrives as Markdown for this panel, and is saved as a file.
           if (event.type === 'export') downloadText(event.filename, event.markdown);
+          // The agent asked to see the screen: answer with a frame, or say why there is none.
+          if (event.type === 'screen-request') {
+            const open = share.current;
+            const conversationId = 'conversationId' in event ? String(event.conversationId ?? '') : '';
+            try {
+              if (!open || !open.active()) {
+                created?.send({ type: 'screen-frame', conversationId, requestId: event.requestId, error: 'the user has not shared their screen' });
+              } else {
+                const grabbed = open.grab(event.region);
+                created?.send({ type: 'screen-frame', conversationId, requestId: event.requestId, dataUrl: grabbed.dataUrl });
+              }
+            } catch (error) {
+              created?.send({ type: 'screen-frame', conversationId, requestId: event.requestId, error: String((error as Error).message ?? error) });
+            }
+          }
           dispatch(event);
         });
         created.subscribe();
@@ -385,6 +422,15 @@ export function App() {
           disabled={active}
           onClick={() => setHistoryOpen(true)}>
           <HistoryIcon />
+        </IconButton>
+        {/* Share the screen: the agent's `screen` tool sees it, and nothing is captured until this is on. */}
+        <IconButton
+          label={sharing ? t('screen.stop') : t('screen.share')}
+          onClick={() => void toggleShare()}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
         </IconButton>
         {/* Raya: optional dark mode, off by default. One click switches; the choice is remembered in settings. */}
         <IconButton

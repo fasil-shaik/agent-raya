@@ -108,6 +108,8 @@ export class RunManager {
   readonly permissions = new Permissions();
   readonly broker: PromptBroker;
   #runs = new Map<string, ActiveRun>();
+  /** Frames asked of the panel and not answered yet, by request id. */
+  #screen = new Map<string, (answer: { dataUrl?: string; error?: string }) => void>();
   #sessions = new Map<string, Session>();
   /** The mode of a conversation with a run, read by the page header each turn (the user may change it). */
   #modes = new Map<string, Conversation['mode']>();
@@ -505,6 +507,12 @@ export class RunManager {
         return this.#subscribe(connection, command.tabId, command.conversationId, command.sinceSeq);
       case 'send':
         return this.#send(connection, command);
+      case 'screen-frame': {
+        const settle = this.#screen.get(command.requestId);
+        this.#screen.delete(command.requestId);
+        settle?.({ dataUrl: command.dataUrl, error: command.error });
+        return;
+      }
       case 'stop':
         this.#stop(command.conversationId);
         return;
@@ -1149,11 +1157,50 @@ export class RunManager {
    * permission, which only a user's click can allow: until it is allowed, the card asks in Auto mode too, and the file
    * is never saved without it.
    */
+  /** One frame of the user's screen from the panel, or a plain reason there is none. */
+  async #screenFrame(
+    conversationId: string,
+    region: { x: number; y: number; width: number; height: number } | undefined,
+    signal: AbortSignal,
+  ): Promise<{ dataUrl?: string; error?: string }> {
+    const requestId = newId();
+    const answer = new Promise<{ dataUrl?: string; error?: string }>(resolve => {
+      this.#screen.set(requestId, resolve);
+      signal.addEventListener('abort', () => {
+        if (!this.#screen.delete(requestId)) return;
+        resolve({ error: 'the run was stopped' });
+      }, { once: true });
+      // A panel that never answers must not hang the run.
+      setTimeout(() => {
+        if (!this.#screen.delete(requestId)) return;
+        resolve({ error: 'the panel did not answer' });
+      }, 8000);
+      this.emit(conversationId, { type: 'screen-request', requestId, ...(region ? { region } : {}) });
+    });
+    return answer;
+  }
+
   async #agentTool(
     conversationId: string,
     call: ToolCallRequest,
     signal: AbortSignal,
-  ): Promise<{ text: string; isError: boolean }> {
+  ): Promise<{ text: string; isError: boolean; result?: unknown }> {
+    if (call.toolName === 'screen') {
+      const args = (call.input ?? {}) as { why?: string; region?: { x: number; y: number; width: number; height: number } };
+      const frame = await this.#screenFrame(conversationId, args.region, signal);
+      if (!frame.dataUrl) {
+        return {
+          text: `screen · nothing to see: ${frame.error ?? 'the user has not shared their screen'}. Ask the user to press "Share screen" in the panel, then try again.`,
+          isError: true,
+        };
+      }
+      const base64 = frame.dataUrl.slice(frame.dataUrl.indexOf(',') + 1);
+      return {
+        text: `screen · a frame of the user's screen${args.region ? ' (the region asked for)' : ''}, sent with this result.`,
+        isError: false,
+        result: { ok: true, data: { base64, mimeType: 'image/jpeg' } },
+      };
+    }
     if (call.toolName !== 'save_file') return { text: `error: ${call.toolName} is not available.`, isError: true };
     const args = (call.input ?? {}) as Record<string, unknown>;
     const check = checkSave(args);

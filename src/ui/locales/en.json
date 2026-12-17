@@ -467,5 +467,7 @@
   "composer.voiceLocalUnavailableTitle": "Voice on this device is not available",
   "composer.voiceLocalUnavailable": "This browser has no on-device speech for the chosen language. Choose a voice model in Settings, or pick another dictation language.",
   "composer.voiceLocalPackTitle": "The speech pack could not be downloaded",
-  "composer.voiceLocalPack": "Chrome keeps the on-device speech pack, and this browser refused to download it. Try again in a normal Chrome window, or choose a voice model in Settings."
+  "composer.voiceLocalPack": "Chrome keeps the on-device speech pack, and this browser refused to download it. Try again in a normal Chrome window, or choose a voice model in Settings.",
+  "screen.share": "Share the screen with Raya",
+  "screen.stop": "Stop sharing the screen"
 }

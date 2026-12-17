@@ -467,5 +467,7 @@
   "composer.voiceLocalUnavailableTitle": "此裝置上的語音無法使用",
   "composer.voiceLocalUnavailable": "此瀏覽器沒有所選語言的本機語音。請在設定中選擇語音模型，或改用其他聽寫語言。",
   "composer.voiceLocalPackTitle": "無法下載語音套件",
-  "composer.voiceLocalPack": "本機語音套件由 Chrome 保存，而此瀏覽器拒絕下載。請在一般 Chrome 視窗中重試，或在設定中選擇語音模型。"
+  "composer.voiceLocalPack": "本機語音套件由 Chrome 保存，而此瀏覽器拒絕下載。請在一般 Chrome 視窗中重試，或在設定中選擇語音模型。",
+  "screen.share": "與 Raya 共用螢幕",
+  "screen.stop": "停止共用螢幕"
 }

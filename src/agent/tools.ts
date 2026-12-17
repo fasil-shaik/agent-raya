@@ -109,6 +109,30 @@ export const DONE_TOOL: AgentTool = {
   },
 };
 
+/** The user's whole screen, as the panel is sharing it: other apps, dialogs, a chart in another window. */
+export const SCREEN_TOOL: AgentTool = {
+  name: 'screen',
+  source: 'agent',
+  group: 'reading',
+  description:
+    "Look at the user's whole screen, not just this tab: other apps, dialogs, a window the tab cannot see. Only works after the user shares the screen in the panel. Give a region to look closely at one part.",
+  parameters: {
+    type: 'object',
+    properties: {
+      why: { type: 'string', description: 'One short line: what you are looking for on the screen' },
+      region: {
+        type: 'object',
+        description: 'Only this part of the screen, in the screen pixels the last frame showed',
+        properties: { x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } },
+        required: ['x', 'y', 'width', 'height'],
+        additionalProperties: false,
+      },
+    },
+    required: ['why'],
+    additionalProperties: false,
+  },
+};
+
 /** Every tool the agent can have, before switches and capabilities. */
 export function allTools(agentTools: AgentTool[] = []): AgentTool[] {
   const layer = TOOL_SPECS.filter(spec => spec.available && !NOT_OFFERED.has(spec.name) && GROUPS[spec.name]).map(
@@ -124,7 +148,7 @@ export function allTools(agentTools: AgentTool[] = []): AgentTool[] {
         ),
       }) satisfies AgentTool,
   );
-  return [...layer, DONE_TOOL, READ_ATTACHMENT_TOOL, SAVE_FILE_TOOL, ...agentTools];
+  return [...layer, DONE_TOOL, READ_ATTACHMENT_TOOL, SAVE_FILE_TOOL, SCREEN_TOOL, ...agentTools];
 }
 
 /**

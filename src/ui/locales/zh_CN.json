@@ -467,5 +467,7 @@
   "composer.voiceLocalUnavailableTitle": "此设备上的语音不可用",
   "composer.voiceLocalUnavailable": "此浏览器没有所选语言的设备端语音。请在设置中选择语音模型，或换一种听写语言。",
   "composer.voiceLocalPackTitle": "无法下载语音包",
-  "composer.voiceLocalPack": "设备端语音包由 Chrome 保存，而此浏览器拒绝下载。请在普通 Chrome 窗口中重试，或在设置中选择语音模型。"
+  "composer.voiceLocalPack": "设备端语音包由 Chrome 保存，而此浏览器拒绝下载。请在普通 Chrome 窗口中重试，或在设置中选择语音模型。",
+  "screen.share": "与 Raya 共享屏幕",
+  "screen.stop": "停止共享屏幕"
 }
