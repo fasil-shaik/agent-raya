@@ -115,7 +115,7 @@ export const SCREEN_TOOL: AgentTool = {
   source: 'agent',
   group: 'reading',
   description:
-    "Look at the user's whole screen, not just this tab: other apps, dialogs, a window the tab cannot see. Only works after the user shares the screen in the panel. Give a region to look closely at one part.",
+    "Look at the user's whole screen, not just this tab: other apps, dialogs, a window the tab cannot see. Call it directly whenever the question is about the screen or another app; do not ask the user to share first — if sharing is off, the result says so and only then do you ask. Give a region to look closely at one part.",
   parameters: {
     type: 'object',
     properties: {
@@ -171,7 +171,7 @@ export function kindOf(tool: string, args: Record<string, unknown>): ToolKind {
   if (tool === 'done' || tool === 'ask_user') return 'control';
   if (tool === 'wait') return 'wait';
   if (tool === 'save_file') return 'state';
-  if (tool === 'read_attachment') return 'read';
+  if (tool === 'read_attachment' || tool === 'screen') return 'read';
   if (tool === 'tabs') return args.action === 'list' ? 'read' : 'mutate';
   const spec = TOOL_SPECS.find(s => s.name === tool);
   if (!spec) return 'mutate';

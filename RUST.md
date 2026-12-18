@@ -84,6 +84,23 @@ written.
   `records.test.ts`) case for case: same scenarios, same expected values. Store I/O (IndexedDB) and the model
   calls in those suites stay TypeScript-side, so the loop-level integration tests are not ported.
 
+- `src/llm_stream.rs` — the retry and fallback decisions of a streaming turn (from `llm/stream.ts`):
+  `RetryPolicy`/`DEFAULT_RETRY`, `to_usage`, `backoff_ms` (Retry-After honoured, exponential backoff with
+  jitter), `refuses_reasoning`/`refuses_output_limit`/`refuses_images`, `IMAGE_NOT_SENT`, `without_images`
+  (over the messages as JSON), the whole fallback chain as `decide_on_failure` (drop or swap reasoning, halve
+  the output limit to the floor, strip images, retry with backoff, or give up, in the TypeScript's order), and
+  `failure_info` (overflow, stated limit unless a 413, network failures). The streaming itself, the SDK and the
+  waiting stay in the glue; the tests translate `stream.test.ts`'s pure-function cases and drive the decision
+  chain over the same scenarios as the orchestration tests.
+- `src/guards.rs` — the loop guards (from `agent/guards.ts`): call signatures, the repeat nudge (same call and
+  outcome 3 times in 6), the no-effect nudge and stop per target, and the 5-errors-in-a-row stop. `GuardState`
+  and `DebtItem` move into `store_types.rs` with the same JSON field names.
+- `src/completion.rs` — verification debt (from `agent/completion.ts`): `creates_debt`, `clears_debt`,
+  `debt_label`, the refusal of done(success) while debt is open, and the unverified lines. Results cross the
+  boundary as JSON.
+- `src/browser_caps.rs` — browser detection by probed facts (Brave found via `navigator.brave`) and the plan for
+  driver, panel host and offscreen use; see BROWSERS.md.
+
 ## Speed: Rust vs TypeScript
 
 Benchmarked on the same machine, same fixtures, same work (`cargo run --release --example bench` for Rust; a
@@ -111,22 +128,6 @@ as WASM, where both sides run slower than native; a WASM-vs-TS number comes with
 
 ## Not ported yet (the gaps)
 
-- `src/llm_stream.rs` — the retry and fallback decisions of a streaming turn (from `llm/stream.ts`):
-  `RetryPolicy`/`DEFAULT_RETRY`, `to_usage`, `backoff_ms` (Retry-After honoured, exponential backoff with
-  jitter), `refuses_reasoning`/`refuses_output_limit`/`refuses_images`, `IMAGE_NOT_SENT`, `without_images`
-  (over the messages as JSON), the whole fallback chain as `decide_on_failure` (drop or swap reasoning, halve
-  the output limit to the floor, strip images, retry with backoff, or give up, in the TypeScript's order), and
-  `failure_info` (overflow, stated limit unless a 413, network failures). The streaming itself, the SDK and the
-  waiting stay in the glue; the tests translate `stream.test.ts`'s pure-function cases and drive the decision
-  chain over the same scenarios as the orchestration tests.
-- `src/guards.rs` — the loop guards (from `agent/guards.ts`): call signatures, the repeat nudge (same call and
-  outcome 3 times in 6), the no-effect nudge and stop per target, and the 5-errors-in-a-row stop. `GuardState`
-  and `DebtItem` move into `store_types.rs` with the same JSON field names.
-- `src/completion.rs` — verification debt (from `agent/completion.ts`): `creates_debt`, `clears_debt`,
-  `debt_label`, the refusal of done(success) while debt is open, and the unverified lines. Results cross the
-  boundary as JSON.
-- `src/browser_caps.rs` — browser detection by probed facts (Brave found via `navigator.brave`) and the plan for
-  driver, panel host and offscreen use; see BROWSERS.md.
 - The agent loop's remaining pure logic.
 - The JS glue itself: service worker, CDP capture, interaction, panel UI, LLM network calls, IndexedDB. These
   never become Rust; they call the WASM core.
