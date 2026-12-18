@@ -8,7 +8,7 @@ import type { ScriptedReply } from '@src/llm';
 import { activeBranch, appendEntry, createConversation } from '@src/store/conversations';
 import { closeDb } from '@src/store/db';
 import type { EntryOf } from '@src/store/types';
-import { AgentLoop, CONTEXT_LIMIT, PAGE_IMAGE_LINE } from '../loop';
+import { AgentLoop, CONTEXT_LIMIT, PAGE_IMAGE_LINE, SCREEN_IMAGE_LINE } from '../loop';
 import type { LoopOptions } from '../loop';
 import { agentSystemPrompt, CONTRACT } from '../prompt';
 import { browserState } from '../header';
@@ -229,6 +229,27 @@ describe('screenshots for vision models', () => {
     const second = JSON.stringify(scripted.calls[1]?.prompt ?? []);
     expect(layer.calls.map(c => c.tool)).not.toContain('screenshot');
     expect(second).not.toContain(PAGE_IMAGE_LINE);
+  });
+
+  it('sends a screen frame to the model, with its fixed line', async () => {
+    const layer = new FakeLayer();
+    const { loop, scripted } = await setup(
+      [{ toolCalls: [{ name: 'screen', input: { why: 'what else is open' }, id: 's' }] }, done],
+      layer,
+      {
+        agentTool: async () => ({
+          text: "screen · a frame of the user's screen, sent with this result.",
+          isError: false,
+          result: { ok: true, data: { base64: '/9j/4AAQ', mimeType: 'image/jpeg' } },
+        }),
+      },
+      128_000,
+      true,
+    );
+    await loop.run();
+    const second = JSON.stringify(scripted.calls[1]?.prompt ?? []);
+    expect(second).toContain(SCREEN_IMAGE_LINE);
+    expect(second).toContain('/9j/4AAQ');
   });
 });
 

@@ -83,7 +83,10 @@ export interface LoopOptions {
   takeSteering?: () => string[];
   /** Makes a small thumbnail of a screenshot for the activity block; none when absent. */
   thumbnail?: (base64: string, mimeType: string) => Promise<string | undefined>;
-  /** Runs an agent tool (read_attachment, save_file); `done` is the loop's own. */
+  /**
+   * Runs an agent tool (save_file, screen); `done` is the loop's own. A `result` is kept on the outcome, as a layer
+   * result is: `screen` returns its frame there, and afterToolCall turns it into the image the model sees.
+   */
   agentTool?: (
     call: ToolCallRequest,
     signal: AbortSignal,
@@ -1119,7 +1122,7 @@ export class AgentLoop {
       const r = this.options.agentTool
         ? await this.options.agentTool(call, signal)
         : { text: `error: ${call.toolName} is not available.`, isError: true };
-      outcome = { call, kind, text: r.text, isError: r.isError };
+      outcome = { call, kind, text: r.text, isError: r.isError, result: r.result as Result | undefined };
     } else {
       // Mutations return their diff; the model never sets `observe`.
       const sent = kind === 'mutate' && call.toolName !== 'tabs' ? { ...args, observe: 'diff' } : args;

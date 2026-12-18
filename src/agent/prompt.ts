@@ -71,6 +71,10 @@ function toolGuide(tools: string[]): string {
   if (has('find'))
     lines.push('- find locates elements by role, name or text in the latest observation, without a full outline.');
   if (has('read')) lines.push('- read returns a page or an element as Markdown, for reading text.');
+  if (has('screen'))
+    lines.push(
+      '- screen: look at the whole screen, beyond this tab.',
+    );
   if (has('fill_form')) lines.push('- fill_form sets several fields in order and can activate a submit control.');
   if (has('ask_user'))
     lines.push(

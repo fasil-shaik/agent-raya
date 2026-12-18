@@ -64,6 +64,9 @@ fn tool_guide(tools: &[&str]) -> String {
     if has("read") {
         lines.push("- read returns a page or an element as Markdown, for reading text.".to_string());
     }
+    if has("screen") {
+        lines.push("- screen: look at the whole screen, beyond this tab.".to_string());
+    }
     if has("fill_form") {
         lines.push("- fill_form sets several fields in order and can activate a submit control.".to_string());
     }
