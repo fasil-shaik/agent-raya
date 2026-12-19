@@ -27,6 +27,8 @@ export type ContextRef =
 export type PanelCommand =
   /** The answer to a `screen-request`: the frame, or why there is none. */
   | { type: 'screen-frame'; conversationId: string; requestId: string; dataUrl?: string; error?: string }
+  /** Watching the screen: one frame the code decided is worth the model, with the line about what moved. */
+  | { type: 'watch-change'; conversationId: string; dataUrl: string; line: string }
   /** The panel of `tabId` shows the conversation the tab belongs to, or an empty one. */
   | { type: 'subscribe'; tabId: number; conversationId?: string | null; sinceSeq?: number }
   | {

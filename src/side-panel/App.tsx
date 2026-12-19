@@ -15,6 +15,10 @@ import type { LauncherItem, ModelChoice, PendingFile } from './Composer';
 import { attachmentKind, MAX_FILE, MAX_FILES } from '@src/store/attachments';
 import { voiceLanguage, voiceSetup } from '@src/ui/voice';
 import { shareScreen } from './screen-share';
+import { ScreenWatcher } from '@src/raya/desktop/screen';
+import { changedRegion } from '@src/raya/desktop/crop';
+import { WATCH_FLAG_KEY, changeLine, considerChange, startWatching, stopMessage, stopWatching } from '@src/raya/watch/watch';
+import type { WatchState } from '@src/raya/watch/watch';
 import type { ScreenShare } from './screen-share';
 import { transcribeAudio } from '@src/llm/transcribe';
 import { newId, putBlob } from '@src/store/conversations';
@@ -221,6 +225,58 @@ export function App() {
       .catch(error => setFailure(String(error)));
     return () => created?.close();
   }, []);
+
+  // Watching: code compares frames locally and only a real change becomes a model call. Off unless the flag is set.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const watchState = useRef<WatchState>(startWatching());
+  const [watching, setWatching] = useState(false);
+  const [watchNotice, setWatchNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sharing) return;
+    let alive = true;
+    let stop: (() => void) | null = null;
+    void (async () => {
+      const on = (await chrome.storage.local.get(WATCH_FLAG_KEY))[WATCH_FLAG_KEY] === true;
+      if (!on || !alive) return;
+      watchState.current = startWatching();
+      let previous: { width: number; height: number; region: { x: number; y: number; width: number; height: number } } | null = null;
+      const watcher = new ScreenWatcher({
+        everyMs: 700,
+        grab: async () => share.current!.grab().frame,
+        onFrame: (frame, _hash) => {
+          const last = share.current;
+          if (!last) return;
+          const region = previous ? changedRegion(share.current!.grab().frame, frame) : null;
+          const box = region ?? { x: 0, y: 0, width: frame.width, height: frame.height };
+          const decision = considerChange(watchState.current, true, Date.now());
+          if (!decision.send) {
+            if (decision.reason === 'budget' || decision.reason === 'frames') {
+              watchState.current = stopWatching(watchState.current, decision.reason);
+              setWatching(false);
+              setWatchNotice(stopMessage(decision.reason, watchState.current));
+              watcher.stop();
+            }
+            return;
+          }
+          watchState.current = decision.state;
+          const grabbed = last.grab(box);
+          const line = changeLine(previous, { width: frame.width, height: frame.height, region: box });
+          previous = { width: frame.width, height: frame.height, region: box };
+          const conversationId = stateRef.current.conversationId;
+          if (conversationId) client?.send({ type: 'watch-change', conversationId, dataUrl: grabbed.dataUrl, line });
+        },
+      });
+      watcher.start();
+      stop = () => watcher.stop();
+      setWatching(true);
+    })();
+    return () => {
+      alive = false;
+      stop?.();
+      setWatching(false);
+    };
+  }, [sharing, client]);
 
   const models: ModelChoice[] = useMemo(
     () =>
@@ -578,6 +634,11 @@ export function App() {
             {/* The What's new card comes first; the notices below still show under it. The rating card waits for it (useRatingCard). */}
             {whatsNew ? <WhatsNewCard release={whatsNew} /> : null}
             {ratingCard ? <RatingCard /> : null}
+            {watchNotice ?? shareError ? (
+              <p className="text-xs text-nb-muted" role="status">
+                {watchNotice ?? shareError}
+              </p>
+            ) : null}
             {attachError ? (
               <p className="text-xs text-amber-700 dark:text-amber-300" role="alert">
                 {attachError}

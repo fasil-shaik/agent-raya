@@ -67,6 +67,7 @@ import { admitsFailure } from '@src/raya/crew/lookout';
 import { crewEnabled, crewSolo, emptyMemory, save as saveCrewMemory } from '@src/raya/crew/memory';
 import type { CrewMemory } from '@src/raya/crew/memory';
 import { captainPlan, runWorker as runCrewTask } from '@src/raya/crew/worker';
+import { watchEnabled } from '@src/raya/watch/watch';
 import { clearShortcuts, isStartUrl } from '@src/store/shortcuts';
 import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
@@ -507,6 +508,26 @@ export class RunManager {
         return this.#subscribe(connection, command.tabId, command.conversationId, command.sinceSeq);
       case 'send':
         return this.#send(connection, command);
+      case 'watch-change': {
+        // Watching: the code decided this change is worth one look. Nothing is acted on: the run reads the frame and
+        // says what changed. The gate is untouched, and a run already going is not interrupted.
+        if (!(await watchEnabled())) return;
+        if (this.#runs.has(command.conversationId)) return;
+        const base64 = command.dataUrl.slice(command.dataUrl.indexOf(',') + 1);
+        await appendEntry(command.conversationId, {
+          type: 'message',
+          message: {
+            role: 'user',
+            parts: [
+              { type: 'image', data: base64, mediaType: 'image/jpeg', note: 'A frame of your screen, sent because it changed.' },
+              { type: 'text', text: `[watching] ${command.line} Say in one or two lines what changed and what it means. Do not act on it.` },
+            ],
+          },
+          appOwned: { kind: 'notice' },
+        });
+        this.#launch(command.conversationId);
+        return;
+      }
       case 'screen-frame': {
         const settle = this.#screen.get(command.requestId);
         this.#screen.delete(command.requestId);
