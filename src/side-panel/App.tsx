@@ -17,8 +17,9 @@ import { voiceLanguage, voiceSetup } from '@src/ui/voice';
 import { shareScreen } from './screen-share';
 import { ScreenWatcher } from '@src/raya/desktop/screen';
 import { changedRegion } from '@src/raya/desktop/crop';
-import { WATCH_FLAG_KEY, changeLine, considerChange, startWatching, stopMessage, stopWatching } from '@src/raya/watch/watch';
+import { changeLine, considerChange, startWatching, stopMessage, stopWatching } from '@src/raya/watch/watch';
 import type { WatchState } from '@src/raya/watch/watch';
+import { onWatchFlagChange, readWatchFlag, watchHint, watchMode } from '@src/raya/watch/flag';
 import type { ScreenShare } from './screen-share';
 import { transcribeAudio } from '@src/llm/transcribe';
 import { newId, putBlob } from '@src/store/conversations';
@@ -232,13 +233,24 @@ export function App() {
   const watchState = useRef<WatchState>(startWatching());
   const [watching, setWatching] = useState(false);
   const [watchNotice, setWatchNotice] = useState<string | null>(null);
+  // The switch from the settings page, kept live: turning it on mid-share starts watching without a re-share.
+  const [watchOn, setWatchOn] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!sharing) return;
+    void readWatchFlag().then(setWatchOn);
+    return onWatchFlagChange(on => {
+      setWatchOn(on);
+      if (!on) setWatchNotice(null);
+    });
+  }, []);
+  // The effect starts when the mode becomes 'watching' and its cleanup stops it when the mode leaves it, so the
+  // switch works mid-share and a switch off stops the frames at once.
+  const watchModeNow = watchMode(watchOn === true, sharing);
+  useEffect(() => {
+    if (watchModeNow !== 'watching') return;
     let alive = true;
     let stop: (() => void) | null = null;
     void (async () => {
-      const on = (await chrome.storage.local.get(WATCH_FLAG_KEY))[WATCH_FLAG_KEY] === true;
-      if (!on || !alive) return;
+      if (!alive) return;
       watchState.current = startWatching();
       let previous: { width: number; height: number; region: { x: number; y: number; width: number; height: number } } | null = null;
       const watcher = new ScreenWatcher({
@@ -276,7 +288,7 @@ export function App() {
       stop?.();
       setWatching(false);
     };
-  }, [sharing, client]);
+  }, [watchModeNow, client]);
 
   const models: ModelChoice[] = useMemo(
     () =>
@@ -634,9 +646,9 @@ export function App() {
             {/* The What's new card comes first; the notices below still show under it. The rating card waits for it (useRatingCard). */}
             {whatsNew ? <WhatsNewCard release={whatsNew} /> : null}
             {ratingCard ? <RatingCard /> : null}
-            {watchNotice ?? shareError ? (
+            {watchNotice ?? shareError ?? (sharing ? watchHint(watchMode(watchOn === true, sharing)) : null) ? (
               <p className="text-xs text-nb-muted" role="status">
-                {watchNotice ?? shareError}
+                {watchNotice ?? shareError ?? watchHint(watchModeNow)}
               </p>
             ) : null}
             {attachError ? (

@@ -469,5 +469,8 @@
   "composer.voiceLocalPackTitle": "無法下載語音套件",
   "composer.voiceLocalPack": "本機語音套件由 Chrome 保存，而此瀏覽器拒絕下載。請在一般 Chrome 視窗中重試，或在設定中選擇語音模型。",
   "screen.share": "與 Raya 共用螢幕",
-  "screen.stop": "停止共用螢幕"
+  "screen.stop": "停止共用螢幕",
+  "watch.title": "即時畫面",
+  "watch.label": "共用螢幕時持續觀看",
+  "watch.hint": "共用螢幕期間，Raya 在本機比對畫面，只有畫面變化時才詢問模型。畫面不動時不產生費用，觀看過程不會點擊、輸入、送出或付款。"
 }

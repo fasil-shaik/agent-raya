@@ -469,5 +469,8 @@
   "composer.voiceLocalPackTitle": "无法下载语音包",
   "composer.voiceLocalPack": "设备端语音包由 Chrome 保存，而此浏览器拒绝下载。请在普通 Chrome 窗口中重试，或在设置中选择语音模型。",
   "screen.share": "与 Raya 共享屏幕",
-  "screen.stop": "停止共享屏幕"
+  "screen.stop": "停止共享屏幕",
+  "watch.title": "实时画面",
+  "watch.label": "共享屏幕时持续观看",
+  "watch.hint": "共享屏幕期间，Raya 在本机比对画面，只有画面变化时才询问模型。画面不动时不产生费用，观看过程不会点击、输入、发送或付款。"
 }

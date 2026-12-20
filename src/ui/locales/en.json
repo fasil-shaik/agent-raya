@@ -469,5 +469,8 @@
   "composer.voiceLocalPackTitle": "The speech pack could not be downloaded",
   "composer.voiceLocalPack": "Chrome keeps the on-device speech pack, and this browser refused to download it. Try again in a normal Chrome window, or choose a voice model in Settings.",
   "screen.share": "Share the screen with Raya",
-  "screen.stop": "Stop sharing the screen"
+  "screen.stop": "Stop sharing the screen",
+  "watch.title": "Real-time eyes",
+  "watch.label": "Watch the screen while sharing",
+  "watch.hint": "While you share your screen, Raya compares frames on this machine and asks the model only when something changes. A still screen costs nothing. Nothing is clicked, typed, sent or paid for from watching."
 }

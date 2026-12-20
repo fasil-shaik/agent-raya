@@ -1,6 +1,7 @@
 // Settings → General: the default mode and the turn cap, the interface and answer languages, the theme and the page
 // border, and the keyboard shortcut that opens the panel.
 import { useEffect, useState } from 'react';
+import { onWatchFlagChange, readWatchFlag, watchHint, watchMode, writeWatchFlag } from '@src/raya/watch/flag';
 import { DEFAULT_SETTINGS, settingsStorage } from '@src/store/settings';
 import type { Theme, UiLanguage } from '@src/store/settings';
 import { AutoNotice } from '@src/ui/auto-notice';
@@ -11,6 +12,27 @@ import { KeyboardIcon } from '@src/ui/icons';
 import { LANGUAGE_NAMES, RESPONSE_LANGUAGES } from '@src/ui/language';
 import { ModeMenu } from '@src/ui/mode-menu';
 import { SettingsCard, SettingsRow } from './SettingsCard';
+
+/** Real-time eyes: the switch in the panel settings, writing the same flag the panel reads when sharing starts. */
+function WatchCard() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void readWatchFlag().then(setOn);
+    return onWatchFlagChange(setOn);
+  }, []);
+  return (
+    <SettingsCard title={t('watch.title')} description={t('watch.hint')}>
+      <SettingsRow label={t('watch.label')}>
+        <Switch
+          aria-label={t('watch.label')}
+          checked={on === true}
+          disabled={on === null}
+          onChange={next => void writeWatchFlag(next).then(() => setOn(next))}
+        />
+      </SettingsRow>
+    </SettingsCard>
+  );
+}
 
 /**
  * The `open-panel` command's key. Chrome keeps it on its own page (chrome://extensions/shortcuts), so it is read again
@@ -150,6 +172,7 @@ export function GeneralSection() {
           />
         </SettingsRow>
       </SettingsCard>
+      <WatchCard />
       <KeyboardShortcut />
     </div>
   );
