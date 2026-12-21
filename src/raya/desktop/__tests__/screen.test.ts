@@ -21,12 +21,30 @@ describe('screen frames', () => {
   it('gives the same fingerprint to the same frame and a different one to a changed frame', () => {
     const a = averageHash(frame(80, 60, 20));
     expect(averageHash(frame(80, 60, 20))).toBe(a);
-    expect(a).toHaveLength(16);
-    // A flat frame has no cell above its own average, so every bit is set: that is the hash, not a bug.
-    expect(a).toBe('ffffffffffffffff');
+    // 64 cells x 3 channels of relative bits, then the frame's average colour in three nibbles.
+    expect(a).toHaveLength(51);
+    expect(a.startsWith('f'.repeat(48))).toBe(true);
     const half = averageHash(frame(80, 60, 20, 40));
     expect(half).not.toBe(a);
     expect(hamming(a, half)).toBeGreaterThan(8);
+  });
+
+  it('sees a colour change that keeps the same brightness', () => {
+    // The real case that got through the old grey-only hash: a blue box turning red, both about the same brightness.
+    const blue: Frame = frame(80, 60, 20);
+    const red: Frame = frame(80, 60, 20);
+    for (let y = 0; y < 30; y++) {
+      for (let x = 0; x < 40; x++) {
+        const i = (y * 80 + x) * 4;
+        blue.pixels[i] = 29;
+        blue.pixels[i + 1] = 78;
+        blue.pixels[i + 2] = 216;
+        red.pixels[i] = 225;
+        red.pixels[i + 1] = 29;
+        red.pixels[i + 2] = 72;
+      }
+    }
+    expect(isNewFrame(averageHash(blue), averageHash(red))).toBe(true);
   });
 
   it('ignores a tiny change and reports a big one', () => {

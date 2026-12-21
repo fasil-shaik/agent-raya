@@ -8,6 +8,10 @@
 // Everything here is plain code and takes no model call. The panel grabs frames; this decides which of them become
 // messages, and when the run has spent its budget.
 
+import { changedRegion, fullRegion } from '@src/raya/desktop/crop';
+import type { Region } from '@src/raya/desktop/crop';
+import type { Frame } from '@src/raya/desktop/screen';
+
 /** The flag: real-time eyes, off by default. */
 export const WATCH_FLAG_KEY = 'raya.watch.enabled';
 export async function watchEnabled(): Promise<boolean> {
@@ -79,6 +83,17 @@ export function stopMessage(why: StopReason, state: WatchState): string {
  * The one line the model gets about the frame before this one, so it reasons about what moved rather than starting
  * over: where the change was and how big it was, in the screen's own pixels.
  */
+/**
+ * What the panel should do with a new frame: the region to send and whether it is the first one, or null when the
+ * frame is the same as the last one. The comparison is against the last frame actually seen, which is the only frame
+ * that says what changed; grabbing a fresh one here would compare two moments instead.
+ */
+export function watchFrame(previous: Frame | null, frame: Frame): { region: Region; first: boolean } | null {
+  if (!previous) return { region: fullRegion(frame), first: true };
+  const region = changedRegion(previous, frame);
+  return region ? { region, first: false } : null;
+}
+
 export function changeLine(
   previous: { width: number; height: number; region: { x: number; y: number; width: number; height: number } } | null,
   frame: { width: number; height: number; region: { x: number; y: number; width: number; height: number } },

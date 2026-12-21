@@ -18,32 +18,50 @@ export interface Frame {
 
 /** A frame's fingerprint: an 8x8 grey average hash, as hex. Two of these are compared with hamming distance. */
 export function averageHash(frame: Frame, size = 8): string {
-  const cells: number[] = [];
+  // One bit per cell per colour channel, each against that channel's own average. Luminance alone missed a real
+  // change: a blue box turning red at the same brightness produced the same grey, so the frame looked unchanged.
+  const r: number[] = [];
+  const g: number[] = [];
+  const b: number[] = [];
   for (let cy = 0; cy < size; cy++) {
     for (let cx = 0; cx < size; cx++) {
       const x0 = Math.floor((cx * frame.width) / size);
       const x1 = Math.max(x0 + 1, Math.floor(((cx + 1) * frame.width) / size));
       const y0 = Math.floor((cy * frame.height) / size);
       const y1 = Math.max(y0 + 1, Math.floor(((cy + 1) * frame.height) / size));
-      let sum = 0;
+      let sr = 0;
+      let sg = 0;
+      let sb = 0;
       let n = 0;
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
           const i = (y * frame.width + x) * 4;
-          // Rec. 601 grey, so a colour change counts the same as a brightness change.
-          sum += 0.299 * frame.pixels[i] + 0.587 * frame.pixels[i + 1] + 0.114 * frame.pixels[i + 2];
+          sr += frame.pixels[i];
+          sg += frame.pixels[i + 1];
+          sb += frame.pixels[i + 2];
           n++;
         }
       }
-      cells.push(n ? sum / n : 0);
+      r.push(n ? sr / n : 0);
+      g.push(n ? sg / n : 0);
+      b.push(n ? sb / n : 0);
     }
   }
-  const mean = cells.reduce((a, b) => a + b, 0) / cells.length;
-  // One bit per cell: brighter than the frame's average, or not. 64 bits, 16 hex characters.
+  const mean = (list: number[]) => list.reduce((a, v) => a + v, 0) / list.length;
+  const mr = mean(r);
+  const mg = mean(g);
+  const mb = mean(b);
   let bits = '';
-  for (const value of cells) bits += value >= mean ? '1' : '0';
+  for (let i = 0; i < r.length; i++) {
+    bits += r[i] >= mr ? '1' : '0';
+    bits += g[i] >= mg ? '1' : '0';
+    bits += b[i] >= mb ? '1' : '0';
+  }
   let hex = '';
   for (let i = 0; i < bits.length; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+  // Plus the frame's own average colour, four bits a channel. The bits above are relative to each frame, so a box
+  // turning from blue to red at the same brightness left them unchanged; the absolute average moves and catches it.
+  for (const channel of [r, g, b]) hex += Math.min(15, Math.max(0, Math.round(mean(channel) / 16))).toString(16);
   return hex;
 }
 

@@ -16,9 +16,9 @@ import { attachmentKind, MAX_FILE, MAX_FILES } from '@src/store/attachments';
 import { voiceLanguage, voiceSetup } from '@src/ui/voice';
 import { shareScreen } from './screen-share';
 import { ScreenWatcher } from '@src/raya/desktop/screen';
-import { changedRegion } from '@src/raya/desktop/crop';
-import { changeLine, considerChange, startWatching, stopMessage, stopWatching } from '@src/raya/watch/watch';
+import { changeLine, considerChange, startWatching, stopMessage, stopWatching, watchFrame } from '@src/raya/watch/watch';
 import type { WatchState } from '@src/raya/watch/watch';
+import type { Frame } from '@src/raya/desktop/screen';
 import { onWatchFlagChange, readWatchFlag, watchHint, watchMode } from '@src/raya/watch/flag';
 import type { ScreenShare } from './screen-share';
 import { transcribeAudio } from '@src/llm/transcribe';
@@ -231,6 +231,8 @@ export function App() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const watchState = useRef<WatchState>(startWatching());
+  const clientRef = useRef(client);
+  clientRef.current = client;
   const [watching, setWatching] = useState(false);
   const [watchNotice, setWatchNotice] = useState<string | null>(null);
   // The switch from the settings page, kept live: turning it on mid-share starts watching without a re-share.
@@ -252,15 +254,18 @@ export function App() {
     void (async () => {
       if (!alive) return;
       watchState.current = startWatching();
+      // The last frame actually seen, so a change is measured against what the model last got, not a fresh grab.
+      let lastFrame: Frame | null = null;
       let previous: { width: number; height: number; region: { x: number; y: number; width: number; height: number } } | null = null;
       const watcher = new ScreenWatcher({
         everyMs: 700,
         grab: async () => share.current!.grab().frame,
-        onFrame: (frame, _hash) => {
+        onFrame: frame => {
           const last = share.current;
           if (!last) return;
-          const region = previous ? changedRegion(share.current!.grab().frame, frame) : null;
-          const box = region ?? { x: 0, y: 0, width: frame.width, height: frame.height };
+          const seen = watchFrame(lastFrame, frame);
+          if (!seen) return;
+          const box = seen.region;
           const decision = considerChange(watchState.current, true, Date.now());
           if (!decision.send) {
             if (decision.reason === 'budget' || decision.reason === 'frames') {
@@ -272,11 +277,12 @@ export function App() {
             return;
           }
           watchState.current = decision.state;
+          lastFrame = frame;
           const grabbed = last.grab(box);
           const line = changeLine(previous, { width: frame.width, height: frame.height, region: box });
           previous = { width: frame.width, height: frame.height, region: box };
           const conversationId = stateRef.current.conversationId;
-          if (conversationId) client?.send({ type: 'watch-change', conversationId, dataUrl: grabbed.dataUrl, line });
+          if (conversationId) clientRef.current?.send({ type: 'watch-change', conversationId, dataUrl: grabbed.dataUrl, line });
         },
       });
       watcher.start();
@@ -288,7 +294,7 @@ export function App() {
       stop?.();
       setWatching(false);
     };
-  }, [watchModeNow, client]);
+  }, [watchModeNow]);
 
   const models: ModelChoice[] = useMemo(
     () =>
