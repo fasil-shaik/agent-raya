@@ -176,3 +176,10 @@ Agent Raya is built on Nanobrowser.
   - 2,802 nodes / 516 KB: TypeScript 31.3 ms, Rust 17.9 ms, Rust from the text 16.1 ms
 - So the win is real only on big pages: about 1.9x at 2,802 nodes, a wash at 842, about 1.4x at 282. Below roughly 500 nodes the crossing is the whole cost.
 - Not done: the live path still uses the TypeScript passes. Wiring it means handing the panel's own ref scheme and record building through the same call, which is a change to how refs are made, not a swap of a function; that is the next step and it needs its own parity check against real snapshots.
+
+## Step AC (Dec 23): the real-snapshot check, which says do not wire it
+- Real snapshots captured through CDP `Accessibility.getFullAXTree` and saved as fixtures (`tests/fixtures/snapshots/`): example.com (40 nodes, 9 KB), developer.mozilla.org form page (4,581 nodes, 852 KB), the WebAssembly article on Wikipedia (11,441 nodes, 2.2 MB).
+- Parity on those pages: the text, the line count and the cut counts are identical between the TypeScript path and the Rust pass, on all three. The port is faithful; that part holds.
+- Timing on the same pages, median of three after a warm-up: example 0 ms TypeScript vs 1 ms Rust from the text; MDN form 14 ms vs 22 ms; Wikipedia 31 ms vs 41 ms. Rust is slower on every real page.
+- That contradicts the synthetic measurement in step AB, where Rust won about 1.9x at 2,802 nodes. The difference is the shape of real captures: they are much larger for the same number of printable lines, most nodes are ignored or unnamed, and the JSON crossing is the dominant cost. The synthetic page was denser in actionable nodes than any real page is.
+- Decision: the live path stays on the TypeScript passes. `raya_perceive` stays in the core, measured and unused, because the parity test is worth keeping and the next attempt (shared memory, or moving the ref registry too) should start from a real snapshot.
