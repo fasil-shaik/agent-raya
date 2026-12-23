@@ -156,3 +156,13 @@ Agent Raya is built on Nanobrowser.
 - Tests: 3 new (Rust and TypeScript decide five scenarios identically, step by step, on the built module; a bad request returns null; a missing file falls back). Rust: 119 tests. TypeScript: 1,068 passed, typecheck and build clean.
 - In real Chrome, a live run ("click the second link on the page", real model, local fixture): 2 model calls, the link was clicked, 0 forms submitted, and the guard decision came from the core (`raya.core.last` = "rust").
 - Measured cost: the TypeScript rule is 2.44 µs per call, the Rust core through the JSON door 28.63 µs. For this function the boundary costs about twelve times what it saves, which is the expected answer for a micro-function; the core earns its place only when the work per call is large.
+
+## Step AA (Dec 23): measuring the heavy paths before wiring any of them
+- Candidates, measured head to head on the same data, TypeScript against the Rust core through the same JSON door (the door a real call has to pay for):
+  - guard decision (small data): TypeScript 2.44 µs, Rust 28.63 µs. Rust loses, because the boundary costs more than the decision.
+  - page outline, 282 nodes / 51 KB of AX JSON: TypeScript 8.3 ms, Rust 19.5 ms. Rust loses.
+  - page outline, 842 nodes / 152 KB: TypeScript 21.0 ms, Rust 20.2 ms. A dead heat.
+  - page outline, 2802 nodes / 516 KB: TypeScript 36.7 ms, Rust 36.0 ms. A dead heat, inside the noise.
+- Both sides build the same tree: the parity test (`src/raya/wasm/__tests__/outline.test.ts`) asserts identical line counts and character counts at all three sizes, so the comparison is of equal work, not of different output.
+- Conclusion: with JSON as the boundary, none of these three wins. Serializing and parsing the capture costs about what the tree build costs, so the work Rust does is hidden by the crossing. `estimateTokens` was not measured: it is `text.length / 4`, and in Rust it would also have to count UTF-16 units to match JavaScript, so there is nothing to win.
+- What would win, in order of confidence: one call that does the whole perception pass (tree, render, budget) so the capture crosses once instead of four times; a long-lived Rust store where per-turn work is large and the boundary is paid once per run; or typed arrays in shared memory instead of JSON. None of those is a slice; each is a change of shape, and worth agreeing before starting.

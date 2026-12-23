@@ -20,6 +20,7 @@ export interface GuardAnswer {
 
 interface CoreExports {
   memory: WebAssembly.Memory;
+  raya_outline(ptr: number, len: number): bigint;
   raya_alloc(len: number): number;
   raya_free(ptr: number, len: number): void;
   raya_guard_record(ptr: number, len: number): bigint;
@@ -28,12 +29,31 @@ interface CoreExports {
 /** The module, once loaded. */
 export interface Core {
   guardRecord(request: GuardRequest): GuardAnswer | null;
+  /** The page outline for one captured frame, as the crate's own tree. */
+  outline(request: unknown): { lines: number; chars: number } | null;
 }
 
 /** Wraps instantiated exports; kept separate from loading so a test can hand in a module it built itself. */
 export function makeCore(exports: CoreExports): Core {
   const text = new TextDecoder();
+  /** One JSON string in, one JSON string out, through the module's own memory. */
+  const call = (fn: (ptr: number, len: number) => bigint, request: unknown): unknown => {
+    const bytes = new TextEncoder().encode(JSON.stringify(request));
+    const input = exports.raya_alloc(bytes.length);
+    if (!input) return null;
+    new Uint8Array(exports.memory.buffer, input, bytes.length).set(bytes);
+    const packed = BigInt(fn(input, bytes.length));
+    const ptr = Number(packed >> 32n);
+    const len = Number(packed & 0xffffffffn);
+    const answer = text.decode(new Uint8Array(exports.memory.buffer, ptr, len));
+    exports.raya_free(ptr, len);
+    const parsed = JSON.parse(answer) as { error?: string };
+    return parsed.error ? null : parsed;
+  };
   return {
+    outline(request) {
+      return call(exports.raya_outline, request) as { lines: number; chars: number } | null;
+    },
     guardRecord(request) {
       const bytes = new TextEncoder().encode(JSON.stringify(request));
       const input = exports.raya_alloc(bytes.length);

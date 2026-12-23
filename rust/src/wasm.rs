@@ -10,6 +10,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::guards::Guards;
+use crate::capture::FrameCapture;
+use crate::outline::{build_frame_tree, render_lines, Arena, TreeStats};
 use crate::store_types::GuardState;
 
 /// What the extension sends: one call's outcome, and the guard state before it.
@@ -58,6 +60,25 @@ pub extern "C" fn raya_guard_record(ptr: u32, len: u32) -> u64 {
             let mut guards = Guards::new(request.state);
             let verdict = guards.record(&request.tool, &request.args, request.result.as_ref(), request.is_error);
             serde_json::json!({ "state": guards.state, "verdict": verdict }).to_string()
+        }
+        Err(error) => serde_json::json!({ "error": error.to_string() }).to_string(),
+    };
+    hand_back(answer)
+}
+
+/// The page outline for one captured frame: the same tree the TypeScript builder makes, as lines.
+#[no_mangle]
+pub extern "C" fn raya_outline(ptr: u32, len: u32) -> u64 {
+    let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let answer = match serde_json::from_slice::<FrameCapture>(input) {
+        Ok(frame) => {
+            let mut arena = Arena::default();
+            let mut stats = TreeStats::default();
+            let fields = std::collections::HashMap::new();
+            let roots = build_frame_tree(&mut arena, &frame, &fields, &mut stats);
+            let lines = render_lines(&arena, &roots);
+            let chars: usize = lines.iter().map(|l| l.text.len()).sum();
+            serde_json::json!({ "lines": lines.len(), "chars": chars }).to_string()
         }
         Err(error) => serde_json::json!({ "error": error.to_string() }).to_string(),
     };
