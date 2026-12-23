@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::guards::Guards;
 use crate::capture::FrameCapture;
-use crate::outline::{build_frame_tree, render_lines, Arena, TreeStats};
+use crate::outline::{apply_budget, assign_refs, build_frame_tree, render_lines, Arena, TreeStats};
 use crate::store_types::GuardState;
 
 /// What the extension sends: one call's outcome, and the guard state before it.
@@ -83,6 +83,49 @@ pub extern "C" fn raya_outline(ptr: u32, len: u32) -> u64 {
         Err(error) => serde_json::json!({ "error": error.to_string() }).to_string(),
     };
     hand_back(answer)
+}
+
+/// The whole perception pass in one crossing: tree, refs, lines, budget. The frame goes in once and the text comes
+/// back once, so the capture is serialised once instead of at every step.
+#[no_mangle]
+pub extern "C" fn raya_perceive(ptr: u32, len: u32) -> u64 {
+    let input = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let answer = match serde_json::from_slice::<PerceiveRequest>(input) {
+        Ok(request) => {
+            let mut arena = Arena::default();
+            let mut stats = TreeStats::default();
+            let fields = std::collections::HashMap::new();
+            let roots = build_frame_tree(&mut arena, &request.frame, &fields, &mut stats);
+            let mut n = 0usize;
+            assign_refs(&mut arena, &roots, &mut |_, _, _, _| {
+                n += 1;
+                format!("n{n}")
+            });
+            let lines = render_lines(&arena, &roots);
+            let cut = apply_budget(&lines, request.budget);
+            let text: Vec<&str> = cut.lines.iter().map(|l| l.text.as_str()).collect();
+            serde_json::json!({
+                "text": text.join("\n"),
+                "lines": cut.lines.len(),
+                "cutLines": cut.cut_lines,
+                "cutRefs": cut.cut_refs,
+            })
+            .to_string()
+        }
+        Err(error) => serde_json::json!({ "error": error.to_string() }).to_string(),
+    };
+    hand_back(answer)
+}
+
+#[derive(Deserialize)]
+struct PerceiveRequest {
+    frame: FrameCapture,
+    #[serde(default = "default_budget")]
+    budget: usize,
+}
+
+fn default_budget() -> usize {
+    12_000
 }
 
 #[cfg(test)]

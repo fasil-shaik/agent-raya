@@ -166,3 +166,13 @@ Agent Raya is built on Nanobrowser.
 - Both sides build the same tree: the parity test (`src/raya/wasm/__tests__/outline.test.ts`) asserts identical line counts and character counts at all three sizes, so the comparison is of equal work, not of different output.
 - Conclusion: with JSON as the boundary, none of these three wins. Serializing and parsing the capture costs about what the tree build costs, so the work Rust does is hidden by the crossing. `estimateTokens` was not measured: it is `text.length / 4`, and in Rust it would also have to count UTF-16 units to match JavaScript, so there is nothing to win.
 - What would win, in order of confidence: one call that does the whole perception pass (tree, render, budget) so the capture crosses once instead of four times; a long-lived Rust store where per-turn work is large and the boundary is paid once per run; or typed arrays in shared memory instead of JSON. None of those is a slice; each is a change of shape, and worth agreeing before starting.
+
+## Step AB (Dec 23): the whole perception pass in one crossing
+- rust/src/wasm.rs `raya_perceive(frame, budget)` and src/raya/wasm/core.ts `perceive`/`perceiveText`: tree, ref assignment, lines and budget run inside one call, so the capture crosses once instead of being walked four times. `perceiveText` takes the frame as the JSON text it already is in the extension, so nothing is parsed and re-stringified on the JavaScript side.
+- Parity: `src/raya/wasm/__tests__/perceive.test.ts` asserts the text, the line count and the cut counts are identical to the TypeScript path at 282, 842 and 2,802 nodes.
+- Median of five runs after a warm-up (the earlier one-shot numbers were decided by a cold JIT and are not repeated here):
+  - 282 nodes / 51 KB: TypeScript 3.2 ms, Rust from the object 2.9 ms, Rust from the text 2.2 ms
+  - 842 nodes / 152 KB: TypeScript 5.4 ms, Rust 5.9 ms, Rust from the text 4.8 ms
+  - 2,802 nodes / 516 KB: TypeScript 31.3 ms, Rust 17.9 ms, Rust from the text 16.1 ms
+- So the win is real only on big pages: about 1.9x at 2,802 nodes, a wash at 842, about 1.4x at 282. Below roughly 500 nodes the crossing is the whole cost.
+- Not done: the live path still uses the TypeScript passes. Wiring it means handing the panel's own ref scheme and record building through the same call, which is a change to how refs are made, not a swap of a function; that is the next step and it needs its own parity check against real snapshots.

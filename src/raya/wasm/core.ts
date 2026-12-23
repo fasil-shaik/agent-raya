@@ -21,6 +21,7 @@ export interface GuardAnswer {
 interface CoreExports {
   memory: WebAssembly.Memory;
   raya_outline(ptr: number, len: number): bigint;
+  raya_perceive(ptr: number, len: number): bigint;
   raya_alloc(len: number): number;
   raya_free(ptr: number, len: number): void;
   raya_guard_record(ptr: number, len: number): bigint;
@@ -31,6 +32,10 @@ export interface Core {
   guardRecord(request: GuardRequest): GuardAnswer | null;
   /** The page outline for one captured frame, as the crate's own tree. */
   outline(request: unknown): { lines: number; chars: number } | null;
+  /** Tree, refs, lines and budget in one crossing: the perception pass for one frame. */
+  perceive(frame: unknown, budget: number): { text: string; lines: number; cutLines: number; cutRefs: number } | null;
+  /** The same call when the frame is already JSON text, as it arrives from the browser: no stringify on this side. */
+  perceiveText(frameJson: string, budget: number): { text: string; lines: number; cutLines: number; cutRefs: number } | null;
 }
 
 /** Wraps instantiated exports; kept separate from loading so a test can hand in a module it built itself. */
@@ -38,7 +43,7 @@ export function makeCore(exports: CoreExports): Core {
   const text = new TextDecoder();
   /** One JSON string in, one JSON string out, through the module's own memory. */
   const call = (fn: (ptr: number, len: number) => bigint, request: unknown): unknown => {
-    const bytes = new TextEncoder().encode(JSON.stringify(request));
+    const bytes = new TextEncoder().encode(typeof request === 'string' ? request : JSON.stringify(request));
     const input = exports.raya_alloc(bytes.length);
     if (!input) return null;
     new Uint8Array(exports.memory.buffer, input, bytes.length).set(bytes);
@@ -51,6 +56,23 @@ export function makeCore(exports: CoreExports): Core {
     return parsed.error ? null : parsed;
   };
   return {
+    perceiveText(frameJson, budget) {
+      // Concatenated, not parsed and re-stringified: the frame is already JSON text.
+      return call(exports.raya_perceive, `{"frame":${frameJson},"budget":${budget}}`) as {
+        text: string;
+        lines: number;
+        cutLines: number;
+        cutRefs: number;
+      } | null;
+    },
+    perceive(frame, budget) {
+      return call(exports.raya_perceive, { frame, budget }) as {
+        text: string;
+        lines: number;
+        cutLines: number;
+        cutRefs: number;
+      } | null;
+    },
     outline(request) {
       return call(exports.raya_outline, request) as { lines: number; chars: number } | null;
     },
