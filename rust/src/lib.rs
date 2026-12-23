@@ -37,4 +37,5 @@ pub mod store_types;
 pub mod text;
 pub mod token_log;
 pub mod tokens;
+pub mod wasm;
 pub mod window;

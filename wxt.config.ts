@@ -25,6 +25,9 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     minimum_chrome_version: '125',
+    // The Rust core is WebAssembly. Chrome refuses to compile a module under the default 'self' policy, so this adds
+    // 'wasm-unsafe-eval': it allows compiling wasm only, not eval of JavaScript strings.
+    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
     host_permissions: ['<all_urls>'],
     ...permissionLists(productPermissions ? 'product' : 'autorun'),
     action: { default_icon: 'icon-32.png', default_title: '__MSG_actionTitle__' },

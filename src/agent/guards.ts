@@ -3,6 +3,7 @@
 import type { Result } from '@src/browser-control';
 import type { GuardState } from '@src/store/types';
 import { EMPTY_GUARDS } from '@src/store/types';
+import { loadCore } from '@src/raya/wasm/core';
 
 export const REPEAT_WINDOW = 6;
 export const REPEAT_LIMIT = 3;
@@ -47,6 +48,23 @@ export class Guards {
 
   constructor(state: GuardState = EMPTY_GUARDS) {
     this.state = structuredClone(state);
+  }
+
+  /**
+   * The same decision, made by the Rust core when it is loaded. The TypeScript rule decides when it is not, so this
+   * can only ever add the Rust path, never take the decision away.
+   */
+  async recordWithCore(
+    tool: string,
+    args: Record<string, unknown>,
+    result: Result | undefined,
+    isError: boolean,
+  ): Promise<GuardVerdict> {
+    const core = await loadCore();
+    const answer = core?.guardRecord({ state: this.state, tool, args, result: result ?? null, isError });
+    if (!answer) return this.record(tool, args, result, isError);
+    this.state = answer.state as GuardState;
+    return answer.verdict;
   }
 
   /** Records one call's outcome and says whether to nudge or stop. */

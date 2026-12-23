@@ -548,7 +548,7 @@ export class AgentLoop {
     const notes: string[] = [];
     if (!outcome.skipped && !outcome.done && outcome.call.toolName !== 'done') {
       this.#trackDebt(outcome);
-      const verdict = this.guards.record(
+      const verdict = await this.guards.recordWithCore(
         outcome.call.toolName,
         (outcome.call.input ?? {}) as Record<string, unknown>,
         outcome.result,

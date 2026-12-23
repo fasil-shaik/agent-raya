@@ -1,0 +1,73 @@
+// The Rust core, loaded into the extension as WebAssembly.
+//
+// The door is one function taking JSON and returning JSON: the guard decision for one call. That keeps the boundary
+// small enough to read, and it means no generated glue is needed. When the module cannot be loaded the TypeScript rule
+// decides instead, so a broken or missing file can never stop a run.
+
+/** What the Rust side needs to make the decision, and what it answers with. */
+export interface GuardRequest {
+  state: unknown;
+  tool: string;
+  args: Record<string, unknown>;
+  result: unknown;
+  isError: boolean;
+}
+
+export interface GuardAnswer {
+  state: unknown;
+  verdict: { nudge?: string; stop?: string; guard?: 'errors' | 'no_effect' };
+}
+
+interface CoreExports {
+  memory: WebAssembly.Memory;
+  raya_alloc(len: number): number;
+  raya_free(ptr: number, len: number): void;
+  raya_guard_record(ptr: number, len: number): bigint;
+}
+
+/** The module, once loaded. */
+export interface Core {
+  guardRecord(request: GuardRequest): GuardAnswer | null;
+}
+
+/** Wraps instantiated exports; kept separate from loading so a test can hand in a module it built itself. */
+export function makeCore(exports: CoreExports): Core {
+  const text = new TextDecoder();
+  return {
+    guardRecord(request) {
+      const bytes = new TextEncoder().encode(JSON.stringify(request));
+      const input = exports.raya_alloc(bytes.length);
+      if (!input) return null;
+      new Uint8Array(exports.memory.buffer, input, bytes.length).set(bytes);
+      const packed = BigInt(exports.raya_guard_record(input, bytes.length));
+      const ptr = Number(packed >> 32n);
+      const len = Number(packed & 0xffffffffn);
+      const answer = text.decode(new Uint8Array(exports.memory.buffer, ptr, len));
+      exports.raya_free(ptr, len);
+      const parsed = JSON.parse(answer) as GuardAnswer & { error?: string };
+      if (parsed.error) return null;
+      return { state: parsed.state, verdict: parsed.verdict ?? {} };
+    },
+  };
+}
+
+let loading: Promise<Core | null> | null = null;
+
+/** Loads the module from the extension's own files. Null when it is missing or fails, which is not an error. */
+export function loadCore(): Promise<Core | null> {
+  loading ??= (async () => {
+    try {
+      const url = chrome.runtime.getURL('/raya-core.wasm');
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+      const core = makeCore(instance.exports as unknown as CoreExports);
+      // A marker the harness can read: it says the core, not the TypeScript rule, answered.
+      void chrome.storage.local.set({ 'raya.core.last': 'rust' });
+      return core;
+    } catch {
+      return null;
+    }
+  })();
+  return loading;
+}
