@@ -260,11 +260,13 @@ export class Evidence {
         const now = await this.#snapshot();
         const signals = this.#signals(now);
         const key = JSON.stringify(signals.map(s => s.replace(' (pending)', '')));
-        const inflight = [...this.#requests.values()].some(r => !r.done);
         const elapsed = performance.now() - start;
         if (elapsed >= CAP_MS) break;
+        // Quiet means the page stopped changing, not that the network emptied. A request that starts changes the
+        // evidence and its completion changes it again, so a request that matters is still seen; waiting for the
+        // last background request on a busy site only added about two seconds to every action.
         // With an explicit expectation, settle waits for it up to the cap instead of stopping on quiet evidence.
-        if (!expect && !inflight && key === previous) break;
+        if (!expect && key === previous) break;
         previous = key;
       }
       // The page cannot be read: a dialog blocks its renderer (every read would only time out), or the action closed

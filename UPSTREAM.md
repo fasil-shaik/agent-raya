@@ -197,3 +197,8 @@ Agent Raya is built on Nanobrowser.
 - Wikipedia, three runs: actionability probe for a click 61 ms median (120 ms across two clicks). Evidence settle 2.05 s median (n=4, max 2.25 s). Post-action snapshot 1.09 s median. Perception 92 ms. Model call 1.97 s median.
 - So the 1.9-3.4 s an action costs is `Evidence.settle`, not `waitForActionable`. Settle polls every 100 ms until the tab is idle before it judges the effect, and on a real site the tab is rarely idle before 2 s because of background requests.
 - Step AD's attribution of the action cost to the actionability wait was wrong; the actionability check and its 5 s budget are untouched, and the check itself is not weakened.
+
+## Step AF (Dec 24): settle stops waiting for the network
+- `Evidence.settle` no longer requires the network to be empty before it judges the effect: quiet now means the page stopped changing. A request that starts changes the evidence and its completion changes it again, so a request that matters is still seen; the old rule waited for the last background request on a busy site.
+- Same task, same two sites, three runs each. Settle per action, non-navigation cases: 2,051 ms median before, 230 ms after. Wall clock: Wikipedia 13.5 s median before, 10.6 s after; DuckDuckGo 20.8 s before, 14.8 s after. Settles that follow a real navigation stay at 1.4-1.7 s, which is the page loading, not a wait.
+- Failure cases after the change, run for real: a button with no handler clicked three times reported no effect each time ("the button itself had no effect on the page", 0 requests made); a link removed from the page before the click failed with "no longer available on the page (it vanished)" in 12.6 ms, and nothing was dispatched. Unconfirmed still counts as unconfirmed.
