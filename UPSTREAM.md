@@ -183,3 +183,11 @@ Agent Raya is built on Nanobrowser.
 - Timing on the same pages, median of three after a warm-up: example 0 ms TypeScript vs 1 ms Rust from the text; MDN form 14 ms vs 22 ms; Wikipedia 31 ms vs 41 ms. Rust is slower on every real page.
 - That contradicts the synthetic measurement in step AB, where Rust won about 1.9x at 2,802 nodes. The difference is the shape of real captures: they are much larger for the same number of printable lines, most nodes are ignored or unnamed, and the JSON crossing is the dominant cost. The synthetic page was denser in actionable nodes than any real page is.
 - Decision: the live path stays on the TypeScript passes. `raya_perceive` stays in the core, measured and unused, because the parity test is worth keeping and the next attempt (shared memory, or moving the ref registry too) should start from a real snapshot.
+
+## Step AD (Dec 24): where a real task's time goes
+- `src/agent/profile.ts` plus three hooks (the model call, the tool call, and the tree/refs build in the observe tool), off unless `raya.profile` is set in storage. The harness drives a real run and reads the entries back, so the profile is of the live path.
+- Task, three runs on each of two sites, real model: open the site, type in its search box, press Enter, click the first result.
+- Wikipedia: wall clock 16.6 s (median). Per call: model 3.4 s (2-4 calls a run, median 12,903 tokens a call), action 3.4 s, perception 73 ms. Actions by tool: `set` 3.4 s, `click` 3.4 s, `snapshot` 0.29 s.
+- DuckDuckGo: wall clock 20.8 s. Per call: model 4.4 s (2-6 calls, median 9,787 tokens), action 0.6 s, perception 34 ms. Actions by tool: `set` 1.9 s, `press` 1.9 s, `snapshot` 0.19 s.
+- Perception is 0.2-1% of a run: 34-73 ms against 16-21 s. Whatever the tree costs, it is not the problem, which is the same conclusion the Rust measurements reached from the other side.
+- The two slices that matter: the model call (most of the wall clock, 8-22 s of it a run across 2-6 calls) and the action wait (1.9-3.4 s for one click or one field). The action wait is `waitForActionable`, which retries on a schedule up to a 5 s budget; the click itself is milliseconds.

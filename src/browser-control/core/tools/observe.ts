@@ -47,12 +47,14 @@ export async function observeTab(
       `The page could not be captured: ${capture.frames[0]?.reason ?? 'no main frame'}`,
     );
   }
+  const perceptionStart = performance.now();
   const observation = buildObservation(capture, ctx.controller.registry, {
     mode: options.mode ?? 'all',
     window: options.window,
     scope: options.scope ? { frameId: options.scope.frameId, backendNodeId: options.scope.backendNodeId } : undefined,
     budget: ctx.session.config.budget,
-  });
+  })
+  void import('@src/agent/profile').then(m => m.profileAdd('perception', performance.now() - perceptionStart));;
   for (const secret of observation.secrets) rememberSecret(tab.secrets, secret);
   if (!options.scope && (options.mode ?? 'all') === 'all') {
     tab.last = {

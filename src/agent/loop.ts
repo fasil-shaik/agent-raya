@@ -3,6 +3,7 @@
 import { cutText, siteOf } from '@src/browser-control';
 import type { Result, UserStepDetails } from '@src/browser-control';
 import { requestOutputLimit, streamTurn } from '@src/llm';
+import { profile, profileAdd } from './profile';
 import type { ModelMessage, ToolCallRequest, TurnResult } from '@src/llm';
 import { activeBranch, appendEntry, getEntries, newId, putEntry } from '@src/store/conversations';
 import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus, Usage } from '@src/store/types';
@@ -895,6 +896,7 @@ export class AgentLoop {
     emit({ type: 'message_start', id });
     let text = '';
     const { reasoning, noneRetry } = turnEffort(model, effortForTurn(model.reasoning, messages as never));
+    const modelStart = performance.now();
     const reply = await streamTurn({
       chat: model.chat,
       system: this.options.system,
@@ -909,6 +911,7 @@ export class AgentLoop {
         emit({ type: 'message_update', id, text });
       },
     });
+    void profileAdd('model', performance.now() - modelStart, { tokens: reply.usage ? reply.usage.input + reply.usage.output : undefined });
     learnFrom(model, reply);
     if (reply.reasoningDropped) await this.#noteDropped();
     if (reply.imagesDropped) await this.#noteOnce('images', IMAGES_DROPPED);
@@ -1126,7 +1129,7 @@ export class AgentLoop {
     } else {
       // Mutations return their diff; the model never sets `observe`.
       const sent = kind === 'mutate' && call.toolName !== 'tabs' ? { ...args, observe: 'diff' } : args;
-      const result = await this.options.layer.call(call.toolName, sent, signal);
+      const result = await profile('action', () => this.options.layer.call(call.toolName, sent, signal), { tool: call.toolName });
       outcome = { call, kind, text: result.text, isError: !result.ok, result };
     }
     return this.afterToolCall(outcome);
