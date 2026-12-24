@@ -19,6 +19,12 @@ import { withPageState } from './navigate';
 import { dialogDetail } from '../text';
 
 /** Runs fn with a resolved target and always releases the probe's handle on it. */
+/** Times a piece of an action, without importing the profiler at module load. */
+function timeIt(kind: 'probe' | 'evidence', started: number, tool: string): void {
+  const ms = performance.now() - started;
+  void import('@src/agent/profile').then(m => m.profileAdd(kind, ms, { tool }));
+}
+
 export async function withTarget<T>(
   ctx: ToolContext,
   target: Target,
@@ -77,7 +83,9 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
       await preflightNavigation(ctx, target.frame, target.objectId, 'activate', target.description);
       return { target, actionable };
     };
+    const probeStart = performance.now();
     const prepared = await prepare(first);
+    timeIt('probe', probeStart, 'click');
     // One approval is for one activation: a double or triple click on a sensitive target is refused before
     // the user is asked, since the prompt would describe one click.
     if ((args.count ?? 1) > 1 && ctx.session.confirmPolicy !== 'never') {
@@ -97,12 +105,14 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
       }
     }
     // The confirmation gate runs after actionability; an approval revalidates and re-checks the target.
+    const gateStart = performance.now();
     const { state, gate } = await gateTarget(
       ctx,
       prepared,
       { action: 'click', mode: 'activate', intent: args.intent },
       prepare,
     );
+    timeIt('probe', gateStart, 'gate');
     const { target, actionable } = state;
     try {
       checkCancelled(ctx);
@@ -113,6 +123,7 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
           `${target.description} is a ${gate.category} action (${gate.reason}); it can be clicked once per call, not ${args.count} times. Nothing was dispatched.`,
         );
       }
+      const evidenceStart = performance.now();
       const { outcome, evidence } = await withEvidence(ctx, target, args.expect, {}, () =>
         dispatchClick(ctx, target, actionable.point, {
           button: args.button,
@@ -121,6 +132,7 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
           gate,
         }),
       );
+      timeIt('evidence', evidenceStart, 'click');
       const receipt: ActionReceipt = {
         action: 'click',
         target: `[${target.record.ref}] ${target.description}`,
@@ -134,7 +146,10 @@ export async function click(ctx: ToolContext, args: ClickArgs): Promise<ToolOutc
         ...(evidence.downloads ? { downloads: evidence.downloads } : {}),
         ...sensitivity(gate),
       };
-      return withPageState(ctx, args.observe, { receipt, data: { point: actionable.point } });
+      const pageStart = performance.now();
+      const done = await withPageState(ctx, args.observe, { receipt, data: { point: actionable.point } });
+      timeIt('probe', pageStart, 'pageState');
+      return done;
     } finally {
       if (target !== first) await releaseTarget(ctx, target);
     }

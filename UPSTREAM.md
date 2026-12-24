@@ -191,3 +191,9 @@ Agent Raya is built on Nanobrowser.
 - DuckDuckGo: wall clock 20.8 s. Per call: model 4.4 s (2-6 calls, median 9,787 tokens), action 0.6 s, perception 34 ms. Actions by tool: `set` 1.9 s, `press` 1.9 s, `snapshot` 0.19 s.
 - Perception is 0.2-1% of a run: 34-73 ms against 16-21 s. Whatever the tree costs, it is not the problem, which is the same conclusion the Rust measurements reached from the other side.
 - The two slices that matter: the model call (most of the wall clock, 8-22 s of it a run across 2-6 calls) and the action wait (1.9-3.4 s for one click or one field). The action wait is `waitForActionable`, which retries on a schedule up to a 5 s budget; the click itself is milliseconds.
+
+## Step AE (Dec 24): the action wait is not where the seconds are
+- Finer profile inside an action: the actionability probe, the confirmation gate, the evidence settle and the post-action page state, each timed separately.
+- Wikipedia, three runs: actionability probe for a click 61 ms median (120 ms across two clicks). Evidence settle 2.05 s median (n=4, max 2.25 s). Post-action snapshot 1.09 s median. Perception 92 ms. Model call 1.97 s median.
+- So the 1.9-3.4 s an action costs is `Evidence.settle`, not `waitForActionable`. Settle polls every 100 ms until the tab is idle before it judges the effect, and on a real site the tab is rarely idle before 2 s because of background requests.
+- Step AD's attribution of the action cost to the actionability wait was wrong; the actionability check and its 5 s budget are untouched, and the check itself is not weakened.

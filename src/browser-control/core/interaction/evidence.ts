@@ -449,7 +449,9 @@ export async function withEvidence<T extends { dialog?: DialogInfo }>(
     throw error;
   }
   evidence.noteDialog(outcome.dialog);
+  const settleStart = performance.now();
   const result = await evidence.settle(expect);
+  void import('@src/agent/profile').then(m => m.profileAdd('evidence', performance.now() - settleStart, { tool: 'settle' }));
   if (result.dialog) {
     const detail = dialogDetail(result.dialog);
     if (!ctx.tab().pending.some(p => p.kind === 'dialog' && p.detail === detail))

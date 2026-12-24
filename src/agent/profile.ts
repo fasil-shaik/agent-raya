@@ -5,7 +5,7 @@
 const KEY = 'raya.profile';
 const LOG = 'raya.profile.log';
 
-export type ProfileKind = 'perception' | 'model' | 'action';
+export type ProfileKind = 'perception' | 'model' | 'action' | 'probe' | 'evidence';
 
 export async function profileOn(): Promise<boolean> {
   try {
