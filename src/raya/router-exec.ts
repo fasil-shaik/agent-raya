@@ -253,7 +253,16 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
               const style = getComputedStyle(el as HTMLElement);
               return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
             });
-            const hits = candidates.filter(el => nameOf(el) === want);
+            let hits = candidates.filter(el => nameOf(el) === want);
+            // A real site rarely names a control exactly what a person calls it: GitHub's search button is
+            // "Search or jump to, type / to search". When nothing matches exactly, one control that starts with the
+            // words, or failing that contains them, is that control; two or more stay ambiguous and go to the AI.
+            if (hits.length === 0) {
+              const prefixed = candidates.filter(el => nameOf(el).startsWith(want));
+              const partial = prefixed.length === 1 ? prefixed : candidates.filter(el => nameOf(el).includes(want));
+              if (partial.length === 1) hits = partial;
+              else if (prefixed.length > 1 || partial.length > 1) return { count: (prefixed.length > 1 ? prefixed : partial).length };
+            }
             if (hits.length !== 1) return { count: hits.length };
             const target = hits[0] as HTMLElement;
             // A control that submits a form is never clicked by code: the confirmation gate lives on the AI path, and a
@@ -311,7 +320,15 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
               const box = el.getBoundingClientRect();
               return box.width >= 1 && box.height >= 1;
             });
-            const hits = fields.filter(el => labelOf(el) === want);
+            let hits = fields.filter(el => labelOf(el) === want);
+            // Same rule as a click: a field named with more words than the person used is still that field, as long
+            // as exactly one field starts with (or, failing that, contains) what was asked for.
+            if (hits.length === 0) {
+              const prefixed = fields.filter(el => labelOf(el).startsWith(want));
+              const partial = prefixed.length === 1 ? prefixed : fields.filter(el => labelOf(el).includes(want));
+              if (partial.length === 1) hits = partial;
+              else if (prefixed.length > 1 || partial.length > 1) return { count: (prefixed.length > 1 ? prefixed : partial).length };
+            }
             if (hits.length !== 1) return { count: hits.length };
             const el = hits[0] as HTMLInputElement;
             // A password, a card number, a code or a PIN is the user's step, never a code step: the AI path refuses these
