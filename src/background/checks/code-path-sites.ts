@@ -14,7 +14,7 @@ function github(): Step[] {
     { name: 'open github.com', route: { kind: 'navigate', url: 'https://github.com/', newTab: false } },
     { name: 'click the search button', route: { kind: 'click_text', text: 'Search or jump to' } },
     { name: 'type the query into the search box', route: { kind: 'type_text', field: 'Search', text: 'agent-raya' } },
-    { name: 'send the search', route: null, note: 'the by-code path has no route for Enter: this step is a hand-over to the AI' },
+    { name: 'send the search', route: { kind: 'press_enter' } },
   ];
 }
 
@@ -29,11 +29,28 @@ defineCheck({
   name: 'code-path-sites',
   title: 'Code path on real sites',
   description: 'Runs the by-code routes against GitHub and Gmail with no model calls, and reports each step.',
-  async run() {
+  async run(args: Record<string, unknown> = {}) {
     const { routeCommand } = await import('@src/raya/router');
     const { runRoute } = await import('@src/raya/router-exec');
     const results: unknown[] = [];
-    for (const [site, steps] of [['github', github()], ['gmail', gmail()]] as [string, Step[]][]) {
+    // With a url, the check runs one script instead: open it, type into a named field, press Enter. That is how the
+    // guard against sending a payment or login form is proven.
+    const script: [string, Step[]][] = args.url
+      ? [
+          [
+            String(args.url),
+            [
+              { name: 'open the page', route: { kind: 'navigate', url: String(args.url), newTab: false } },
+              { name: `type into "${String(args.field ?? 'Password')}"`, route: { kind: 'type_text', field: String(args.field ?? 'Password'), text: 'secret-value' } },
+              { name: 'press Enter', route: { kind: 'press_enter' } },
+            ],
+          ],
+        ]
+      : [
+          ['github', github()],
+          ['gmail', gmail()],
+        ];
+    for (const [site, steps] of script) {
       // A real window, not the smallest one: GitHub hides its search button below about 1000 px, and a check run at
       // that size would be measuring the window, not the path.
       const tab = await chrome.tabs.create({ url: 'about:blank', active: false });

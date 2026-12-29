@@ -23,7 +23,9 @@ export type Route =
   /** Click the one element whose accessible name is exactly this text. Resolved on the page; not unique means the AI. */
   | { kind: 'click_text'; text: string }
   /** Type into the one field whose label, placeholder or name is exactly this. */
-  | { kind: 'type_text'; text: string; field: string };
+  | { kind: 'type_text'; text: string; field: string }
+  /** Press Enter in the field that has the focus, through the page's own submit path. Never on a payment or login form. */
+  | { kind: 'press_enter' };
 
 const MAX_LEN = 200;
 const FILLER_LEAD = new Set([
@@ -305,6 +307,20 @@ export function routeCommand(text: string, defaultEngine = 'google'): Route | nu
     const url = resolveAddress(rest[0]);
     return url ? { kind: 'navigate', url, newTab } : null;
   }
+  // Enter in the focused field: "press enter", "hit enter", "send it", "submit the search". The page decides whether
+  // the field is safe to send; anything that is not a text field in a form goes to the AI.
+  const enterForms: string[][] = [
+    ['press', 'enter'],
+    ['press', 'the', 'enter'],
+    ['press', 'return'],
+    ['hit', 'enter'],
+    ['hit', 'the', 'enter'],
+    ['send', 'it'],
+    ['submit', 'the', 'search'],
+    ['send', 'the', 'search'],
+  ];
+  if (enterForms.some(f => sameList(f, lt))) return { kind: 'press_enter' };
+
   // Click by name: "click Item 42", "click the Send button". Only the phrase is parsed here; the page decides whether
   // exactly one element carries that name, and anything else goes to the AI.
   for (const prefix of [['click', 'on', 'the'], ['click', 'the'], ['click', 'on'], ['click'], ['press', 'the'], ['tap']]) {

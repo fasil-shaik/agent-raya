@@ -50,6 +50,8 @@ export function describeRoute(route: Route): string {
       return `clicked "${route.text}"`;
     case 'type_text':
       return `typed into "${route.field}"`;
+    case 'press_enter':
+      return 'pressed Enter';
   }
 }
 
@@ -368,6 +370,72 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
               : `${count} fields are named "${route.field}", so this needs the AI.`,
         };
       }
+      case 'press_enter': {
+        const sent = await inPage(
+          tabId,
+          blocked,
+          () => {
+            const active = document.activeElement as HTMLElement | null;
+            const tag = active?.tagName.toLowerCase() ?? '';
+            const editable = active?.isContentEditable === true;
+            const field = tag === 'input' || tag === 'textarea' || editable;
+            if (!active || !field) return { ok: false, reason: 'no field has the focus' };
+            const input = active as HTMLInputElement;
+            const form = input.form ?? active.closest('form');
+            // A payment or login form is never submitted by code: those fields belong to the confirmation gate and
+            // the AI path, and a code Enter here would send them with no card and no mode check.
+            const names = [
+              input.name,
+              input.id,
+              input.getAttribute('autocomplete'),
+              input.getAttribute('placeholder'),
+              active.getAttribute('aria-label'),
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase();
+            const sensitiveName = /card|cc-|cvv|cvc|expiry|expiration|password|passwd|otp|one-time|security code/.test(names);
+            const formText = (form?.innerHTML ?? '').toLowerCase();
+            const formSensitive =
+              !!form?.querySelector('input[type="password"]') ||
+              /autocomplete="(cc-|current-password|new-password)/.test(formText) ||
+              /payment|checkout|sign in|log in|login/i.test(form?.getAttribute('action') ?? '');
+            if (sensitiveName || formSensitive) return { ok: false, reason: 'sensitive' };
+            const described = (input.name || input.getAttribute('placeholder') || input.getAttribute('aria-label') || 'the field').slice(0, 60);
+            if (form) {
+              // The page's own path: a submit request runs its validation and its submit handlers, exactly as the
+              // button would.
+              if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+                return { ok: true, how: 'submit', field: described };
+              }
+              form.submit();
+              return { ok: true, how: 'submit', field: described };
+            }
+            // No form: the field's own key handlers are what submit it, so send the event they expect.
+            for (const type of ['keydown', 'keypress', 'keyup']) {
+              active.dispatchEvent(
+                new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }),
+              );
+            }
+            return { ok: true, how: 'keys', field: described };
+          },
+        );
+        if (!sent.ok) return { ok: false, message: sent.message };
+        const first = sent.results[0] as { ok: boolean; reason?: string; how?: string; field?: string } | undefined;
+        if (!first?.ok)
+          return {
+            ok: false,
+            message:
+              first?.reason === 'sensitive'
+                ? 'That field is part of a payment or login form, so sending it needs the AI and its confirmation.'
+                : 'Nothing has the focus, so there is nothing for Enter to send.',
+          };
+        return {
+          ok: true,
+          message: `Pressed Enter in "${first.field}" (${first.how === 'submit' ? 'the form submitted itself' : 'sent the key the field listens for'}). Done by code, no AI used.`,
+        };
+      }
       case 'copy_url': {
         const tab = await chrome.tabs.get(tabId);
         const url = tab.url ?? '';
@@ -378,6 +446,9 @@ export async function runRoute(route: Route, tabId: number, blocked: readonly st
           message: copied ? `Copied ${url}. Done by code, no AI used.` : `The browser did not let me use the clipboard. The address is ${url}`,
         };
       }
+      default:
+        // A route kind this build does not know: say so rather than letting the caller read an undefined answer.
+        return { ok: false, message: 'That is not something the code path can do yet, so it needs the AI.' };
     }
   } catch (error) {
     return { ok: false, message: `That did not work: ${(error as Error).message}` };
