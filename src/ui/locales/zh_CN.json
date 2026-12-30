@@ -472,5 +472,9 @@
   "screen.stop": "停止共享屏幕",
   "watch.title": "实时画面",
   "watch.label": "共享屏幕时持续观看",
-  "watch.hint": "共享屏幕期间，Raya 在本机比对画面，只有画面变化时才询问模型。画面不动时不产生费用，观看过程不会点击、输入、发送或付款。"
+  "watch.hint": "共享屏幕期间，Raya 在本机比对画面，只有画面变化时才询问模型。画面不动时不产生费用，观看过程不会点击、输入、发送或付款。",
+  "voice.engine": "语音引擎",
+  "voice.engineHint": "语音在哪里转成文字。本地模式在这台设备上运行 TinyASR：支持英语和泰卢固语，无需密钥，音频不发送到任何地方。首次使用会下载约 40 MB。",
+  "voice.engineProvider": "上面的语音模型（云端）",
+  "voice.engineLocal": "在这台设备上（TinyASR）"
 }

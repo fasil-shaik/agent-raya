@@ -51,6 +51,15 @@ export function VoiceCard() {
           ))}
         </Select>
       </SettingsRow>
+      <SettingsRow label={t('voice.engine')} description={t('voice.engineHint')}>
+        <Select
+          aria-label={t('voice.engine')}
+          value={settings.voiceEngine}
+          onChange={e => set({ voiceEngine: e.target.value as 'provider' | 'chrome' | 'tinyasr' })}>
+          <option value="provider">{t('voice.engineProvider')}</option>
+          <option value="tinyasr">{t('voice.engineLocal')}</option>
+        </Select>
+      </SettingsRow>
       <SettingsRow label={t('voice.language')} description={t('voice.languageHint')}>
         <Select
           aria-label={t('voice.language')}

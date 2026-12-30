@@ -472,5 +472,9 @@
   "screen.stop": "Stop sharing the screen",
   "watch.title": "Real-time eyes",
   "watch.label": "Watch the screen while sharing",
-  "watch.hint": "While you share your screen, Raya compares frames on this machine and asks the model only when something changes. A still screen costs nothing. Nothing is clicked, typed, sent or paid for from watching."
+  "watch.hint": "While you share your screen, Raya compares frames on this machine and asks the model only when something changes. A still screen costs nothing. Nothing is clicked, typed, sent or paid for from watching.",
+  "voice.engine": "Voice engine",
+  "voice.engineHint": "Where your speech is turned into text. Local runs TinyASR on this device: English and Telugu, no key and nothing sent anywhere. It downloads about 40 MB the first time.",
+  "voice.engineProvider": "The voice model above (cloud)",
+  "voice.engineLocal": "On this device (TinyASR)"
 }

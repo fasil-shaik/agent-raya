@@ -14,6 +14,7 @@ import { Composer, pickModel, sameModel } from './Composer';
 import type { LauncherItem, ModelChoice, PendingFile } from './Composer';
 import { attachmentKind, MAX_FILE, MAX_FILES } from '@src/store/attachments';
 import { voiceLanguage, voiceSetup } from '@src/ui/voice';
+import { transcribeLocally } from '@src/raya/voice/tinyasr';
 import { shareScreen } from './screen-share';
 import { ScreenWatcher } from '@src/raya/desktop/screen';
 import { changeLine, considerChange, startWatching, stopMessage, stopWatching, watchFrame } from '@src/raya/watch/watch';
@@ -82,12 +83,25 @@ export function App() {
   const whatsNew = useWhatsNew();
   // Voice input: the panel sends the recording to the chosen voice model's provider, with its key.
   const voice = voiceSetup(settings, providers, apiKeys);
-  const transcribe = voice
+  const providerTranscribe = voice
     ? (audio: Uint8Array) => {
         client?.send({ type: 'voice-used' });
         return transcribeAudio(voice, audio, { language: voiceLanguage(settings.dictationLanguage) });
       }
     : null;
+  // Local first when chosen: the clip is transcribed on this machine. Any failure falls back to the provider the user
+  // already chose, so a model pack that will not download costs a slower answer, not a lost recording.
+  const transcribe =
+    settings.voiceEngine === 'tinyasr'
+      ? async (audio: Uint8Array) => {
+          try {
+            return await transcribeLocally(audio);
+          } catch (error) {
+            if (!providerTranscribe) throw error;
+            return providerTranscribe(audio);
+          }
+        }
+      : providerTranscribe;
   const [client, setClient] = useState<PanelClient | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [state, dispatch] = useReducer(reduce, INITIAL);

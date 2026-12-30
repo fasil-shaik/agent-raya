@@ -27,6 +27,8 @@ export interface Settings {
   voiceModel: ModelRef | null;
   /** The language spoken for voice input, as a BCP 47 tag; 'auto' lets the voice model detect it. */
   dictationLanguage: string;
+  /** Which local engine turns a recording into text: the provider the user chose, Chrome's own, or TinyASR on this device. */
+  voiceEngine: 'provider' | 'chrome' | 'tinyasr';
   /** The first-use notice for Auto mode was shown. */
   autoNoticeShown: boolean;
   /** What to do with the tabs the agent opened when a conversation ends. */
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   responseLanguage: 'auto',
   voiceModel: null,
   dictationLanguage: 'auto',
+  voiceEngine: 'provider',
   autoNoticeShown: false,
   agentTabsOnEnd: 'ask',
   onboarded: false,

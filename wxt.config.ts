@@ -27,7 +27,14 @@ export default defineConfig({
     minimum_chrome_version: '125',
     // The Rust core is WebAssembly. Chrome refuses to compile a module under the default 'self' policy, so this adds
     // 'wasm-unsafe-eval': it allows compiling wasm only, not eval of JavaScript strings.
-    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+    content_security_policy: {
+      extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
+      // The local voice engine needs blob workers and wasm, which an extension page may not have. It runs in this
+      // sandbox page instead: no extension APIs, no DOM access to the page, audio in and text out by postMessage.
+      sandbox:
+        "sandbox allow-scripts allow-forms; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; child-src 'self' blob:; worker-src 'self' blob:",
+    },
+    sandbox: { pages: ['sandbox/tinyasr.html'] },
     host_permissions: ['<all_urls>'],
     ...permissionLists(productPermissions ? 'product' : 'autorun'),
     action: { default_icon: 'icon-32.png', default_title: '__MSG_actionTitle__' },
