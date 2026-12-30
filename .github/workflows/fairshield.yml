@@ -1,0 +1,23 @@
+name: FairShield Security Scan
+
+on:
+  push:
+    branches: [main, rust]
+  pull_request:
+    branches: [main, rust]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  fairshield:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fasil-shaik/fairshield@v0.1.0
+        with:
+          path: '.'
+          osv: 'true'
+          upload-sarif: 'true'
