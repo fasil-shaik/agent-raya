@@ -4,7 +4,7 @@ import { cutText, siteOf } from '@src/browser-control';
 import type { Result, UserStepDetails } from '@src/browser-control';
 import { requestOutputLimit, streamTurn } from '@src/llm';
 import { profile, profileAdd } from './profile';
-import type { ModelMessage, ToolCallRequest, TurnResult } from '@src/llm';
+import type { ModelMessage, TokenUsage, ToolCallRequest, TurnResult } from '@src/llm';
 import { activeBranch, appendEntry, getEntries, newId, putEntry } from '@src/store/conversations';
 import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus, Usage } from '@src/store/types';
 import { addUsage, ZERO_USAGE } from '@src/store/types';
@@ -82,6 +82,11 @@ export interface LoopOptions {
   restore?: { debt: DebtEntry[]; guards: GuardState };
   /** Messages the user sent while the run worked, taken once each. */
   takeSteering?: () => string[];
+  /**
+   * A reply the worker already has for this run's first request, made before the user pressed Send. Taken once, for
+   * the first turn only; absent, the run calls the model as it always did.
+   */
+  prefill?: () => Promise<{ text: string; usage?: TokenUsage | null } | undefined>;
   /** Makes a small thumbnail of a screenshot for the activity block; none when absent. */
   thumbnail?: (base64: string, mimeType: string) => Promise<string | undefined>;
   /**
@@ -897,20 +902,29 @@ export class AgentLoop {
     let text = '';
     const { reasoning, noneRetry } = turnEffort(model, effortForTurn(model.reasoning, messages as never));
     const modelStart = performance.now();
-    const reply = await streamTurn({
-      chat: model.chat,
-      system: this.options.system,
-      messages,
-      tools: Object.fromEntries(tools.map(t => [t.name, { description: t.description, parameters: t.parameters }])),
-      maxOutputTokens: requestOutputLimit(model.profile),
-      reasoning,
-      noneRetry,
-      signal,
-      onTextDelta: delta => {
-        text += delta;
-        emit({ type: 'message_update', id, text });
-      },
-    });
+    // A preemptive start: the worker asked the model before the user pressed Send, and the draft it asked about is the
+    // one sent. The reply is shown now, as the first turn's answer, and the run goes on from it like any other.
+    const early = this.#turns === 1 ? await this.options.prefill?.() : undefined;
+    if (early) {
+      text = early.text;
+      emit({ type: 'message_update', id, text });
+    }
+    const reply: TurnResult = early
+      ? { text: early.text, toolCalls: [], finish: 'stop', usage: early.usage ?? null, durationMs: 0, attempts: 1 }
+      : await streamTurn({
+        chat: model.chat,
+        system: this.options.system,
+        messages,
+        tools: Object.fromEntries(tools.map(t => [t.name, { description: t.description, parameters: t.parameters }])),
+        maxOutputTokens: requestOutputLimit(model.profile),
+        reasoning,
+        noneRetry,
+        signal,
+        onTextDelta: delta => {
+          text += delta;
+          emit({ type: 'message_update', id, text });
+        },
+      });
     void profileAdd('model', performance.now() - modelStart, { tokens: reply.usage ? reply.usage.input + reply.usage.output : undefined });
     learnFrom(model, reply);
     if (reply.reasoningDropped) await this.#noteDropped();

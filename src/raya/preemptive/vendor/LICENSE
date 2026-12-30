@@ -1,0 +1,45 @@
+Preemptive Prompter Noncommercial License 1.0
+
+Copyright (c) 2026 Karsten Palmer
+
+Scope
+
+This license covers the Preemptive Prompter source code, trained model
+weights, examples, documentation, and other original materials distributed
+with this license (the "Project").
+
+Noncommercial use
+
+You may use, study, copy, modify, and redistribute the Project, in whole
+or in part, for noncommercial purposes only. This permission also covers
+modified versions, including fine-tuned, quantized, and converted models.
+
+When sharing the Project or a modified version, keep this license, the
+copyright notice, and the applicable attributions in NOTICE. The same
+noncommercial restriction applies to copies and modified versions.
+
+Commercial use
+
+You must obtain prior written permission from EcoGPT for any commercial
+use. This includes selling or licensing the Project for a fee, using it
+in business operations, and incorporating it into a commercial product
+or service, even if users receive the feature for free.
+
+Email team@ecogpt.com with the subject "Preemptive Prompter
+commercial use" and describe your intended use. You may begin commercial
+use only after EcoGPT grants written permission and only on the terms
+EcoGPT approves.
+
+Other rights
+
+Third-party materials remain subject to their own licenses. This license
+does not limit rights you have under applicable law. All rights in the
+Project outside this grant are reserved.
+
+Warranty and liability
+
+The Project is provided "as is" without warranty of any kind, express or
+implied, including warranties of merchantability, fitness for a particular
+purpose, and noninfringement. To the extent permitted by law, the author
+and licensors are not liable for claims, damages, or other liability
+arising from the Project or its use.

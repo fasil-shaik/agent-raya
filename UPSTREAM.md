@@ -208,3 +208,21 @@ Agent Raya is built on Nanobrowser.
 - `public/sandbox/`: the author's engine page and its two wasm builds (1.8 MB, Apache-2.0, attribution in the page and here), with three changes for a sandboxed origin: the service-worker trick for cross-origin isolation is skipped (reading `navigator.serviceWorker` throws in a sandbox), the model base is an absolute URL, and the model packs are fetched at runtime from the author's host, never shipped here. That host serves `access-control-allow-origin: *`, checked, so the sandbox origin can fetch them directly.
 - `public/sandbox-host.html` + `sandbox-host.js`: the bridge, audio bytes in and text out by postMessage. `src/raya/voice/tinyasr.ts` keeps one hidden iframe of it and exposes `transcribeLocally`. `src/side-panel/App.tsx` uses it when `voiceEngine` is `tinyasr` and falls back to the provider path on any failure, so a model pack that will not download costs a slower answer, not a lost recording. Settings → Voice has the choice.
 - Measured, single-threaded, in the extension (no cross-origin isolation available, so no threads): English 3.4 s clip → 1,602 ms through the host page, 1,200 ms from the panel's own origin with the model cached; Telugu 5.1 s clip → 2,401 ms, language picked by the engine itself. Both transcribed correctly.
+
+## Step AH — Preemptive starts (EcoGPT Preemptive Prompter)
+
+Fasil approved wiring the Preemptive Prompter into the typed command box, to hide the model's first-call latency rather
+than to save tokens. Behind a switch, off by default (`nb.preempt`), so the normal path is untouched while it is off.
+
+- `src/raya/preemptive/vendor/`: the upstream runtime, unchanged (noncommercial licence, see its README, LICENSE and
+  NOTICE). Weights are fetched from Hugging Face on first use, checked against the published SHA-256, cached.
+- `src/raya/preemptive/score.ts`: scores the draft in the panel on each change. The draft never leaves the machine.
+- Composer: while the switch is on, a score at or above 0.5 asks for an early start; an edit drops it. Nothing is
+  shown or sent before Send.
+- `src/extension/run-manager.ts`: `preempt` asks the model with the draft and holds the reply in memory; `preempt-cancel`
+  aborts it. A send of the same text hands the held reply to the run; a reply that wanted a tool is never reused, and
+  the early request's answer is only ever shown after Send.
+- `src/agent/loop.ts`: `prefill` gives the first turn a reply the worker already has, instead of a second call.
+- Measured in real Chrome with the same question, three runs each (Enter to first visible answer): off 3,861 / 5,885 /
+  2,139 ms, on 976 / 486 / 959 ms, with one model request per run and it starting about 460 ms before Enter. The
+  remaining delay with it on is the run's own start-up, not the model.

@@ -659,6 +659,16 @@ export function App() {
         mode={mode}
         model={model}
         models={models}
+        onPreempt={text =>
+          client?.send({
+            type: 'preempt',
+            conversationId: state.conversationId,
+            text,
+            model,
+            reasoning,
+          })
+        }
+        onPreemptCancel={() => client?.send({ type: 'preempt-cancel' })}
         noModel={providersRead && !models.length}
         history={history}
         notice={

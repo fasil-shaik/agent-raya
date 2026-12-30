@@ -1,0 +1,16 @@
+Preemptive Prompter
+Created by Karsten Palmer (https://github.com/kbdevs).
+
+Commercial use requires prior written permission from EcoGPT.
+Contact team@ecogpt.com. See LICENSE for the full terms.
+
+The model contains information from WildChat-1M and WildChat-4.8M
+by the Allen Institute for AI (Ai2), which are available under the Open
+Data Commons Attribution License (ODC-By) v1.0.
+
+WildChat-1M     https://huggingface.co/datasets/allenai/WildChat-1M
+WildChat-4.8M   https://huggingface.co/datasets/allenai/WildChat-4.8M
+ODC-By 1.0      https://opendatacommons.org/licenses/by/1-0/
+
+The datasets are not distributed with this project. Keep this attribution
+with the model when you redistribute it.

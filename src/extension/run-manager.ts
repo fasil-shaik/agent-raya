@@ -6,6 +6,7 @@ import type { HostPort } from '@src/agent/ports';
 import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { lazyToolsOff, toolsForRun } from '@src/agent/tools';
+import { preemptEnabled } from '@src/raya/preemptive/flag';
 import { toDisplay } from '@src/agent/display';
 import {
   activeBranch,
@@ -73,7 +74,8 @@ import { OLD_KEYS, UPGRADE_KEY, deleteOldChats } from '@src/store/legacy';
 import { upgradeFromOldVersion } from './upgrade';
 import { WHATS_NEW_KEY } from '@src/store/whats-new';
 import { RATING_ANSWER_KEY, RATING_KEY, afterFinishedRun, ratingStorage } from '@src/store/rating';
-import type { ToolCallRequest } from '@src/llm';
+import { requestOutputLimit, streamTurn } from '@src/llm';
+import type { ModelMessage, TokenUsage, ToolCallRequest } from '@src/llm';
 import type { DebtEntry } from '@src/agent/completion';
 import { Journal } from './journal';
 import type { Sink } from './journal';
@@ -87,6 +89,15 @@ function endOf(status: string, outcome?: string): string {
   if (status === 'done') return outcome === 'partial' || outcome === 'failed' ? outcome : 'success';
   if (status === 'stopped' || status === 'capped' || status === 'interrupted') return status;
   return 'failed';
+}
+
+/** A draft the model was already asked about, before the user pressed Send. */
+interface EarlyStart {
+  text: string;
+  conversationId?: string;
+  model?: string;
+  controller: AbortController;
+  reply: Promise<{ text: string; usage?: TokenUsage | null } | undefined>;
 }
 
 export interface PanelConnection {
@@ -534,6 +545,11 @@ export class RunManager {
         settle?.({ dataUrl: command.dataUrl, error: command.error });
         return;
       }
+      case 'preempt':
+        return this.#preempt(command);
+      case 'preempt-cancel':
+        this.#preemptCancel();
+        return;
       case 'stop':
         this.#stop(command.conversationId);
         return;
@@ -1056,11 +1072,15 @@ export class RunManager {
       );
       return;
     }
+    // A preemptive start for this exact draft, made before Send, becomes the run's first reply. The user's message is
+    // written and shown by the send path either way; nothing about it came from the early reply.
+    const early = this.#takeEarly(conversationId, text, command.model);
     // The run takes the pair this message carried, whatever was chosen since.
     this.#launch(
       conversationId,
       undefined,
       command.model ? { model: command.model, reasoning: command.reasoning } : undefined,
+      early,
     );
   }
 
@@ -1477,7 +1497,80 @@ export class RunManager {
    * Starts a run. Its model and effort are the pair given (the message's), or the live pair read now, before anything
    * awaits, so a choice made while the run starts applies to the next run.
    */
-  #launch(conversationId: string, restore?: RunRecord, pair?: LivePair): void {
+  /**
+   * One draft's early start, made before the user pressed Send. It is only ever a reply the model already has: the run
+   * shows it as its first answer, and nothing else about the send comes from it. Held in memory, one at a time, and
+   * dropped when the draft changes or the switch is turned off.
+   */
+  #early: EarlyStart | null = null;
+
+  /** Scores a draft by asking the model now, so the answer is ready when Send comes. Nothing is written or shown. */
+  async #preempt(command: Extract<PanelCommand, { type: 'preempt' }>): Promise<void> {
+    this.#preemptCancel();
+    if (!(await preemptEnabled())) return;
+    const text = command.text;
+    if (!text.trim()) return;
+    const conversation = command.conversationId ? await getConversation(command.conversationId) : undefined;
+    const controller = new AbortController();
+    const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;
+    const reply = (async () => {
+      try {
+        const pair = command.model ? { model: command.model, reasoning: command.reasoning } : await livePair(command.conversationId ?? '');
+        const model = await resolveModel(pair);
+        const tools = toolsForRun({ vision: model.profile.vision, disabled: ['upload', ...lazyToolsOff(text)] });
+        let streamed = '';
+        const out = await streamTurn({
+          chat: model.chat,
+          system: agentSystemPrompt({
+            responseLanguage: settings.responseLanguage,
+            tools: tools.map(t => t.name),
+            customInstructions: settings.customInstructions,
+          }),
+          messages: [{ role: 'user', content: [{ type: 'text', text }] } as ModelMessage],
+          tools: Object.fromEntries(tools.map(t => [t.name, { description: t.description, parameters: t.parameters }])),
+          maxOutputTokens: requestOutputLimit(model.profile),
+          signal: controller.signal,
+          onTextDelta: delta => {
+            streamed += delta;
+          },
+        });
+        // Only a plain answer is reused. A reply that wanted a tool is the run's own business: it acts on the page, and
+        // an early start has no page.
+        if (controller.signal.aborted || out.error || out.finish === 'aborted') return undefined;
+        if (!out.text || out.toolCalls.length) return undefined;
+        return { text: out.text, usage: out.usage as TokenUsage | null };
+      } catch {
+        return undefined;
+      }
+    })();
+    this.#early = {
+      text,
+      conversationId: command.conversationId ?? undefined,
+      model: command.model?.model,
+      controller,
+      reply,
+    };
+  }
+
+  /** The draft changed or the switch went off: the early start is dropped, and its request aborted. */
+  #preemptCancel(): void {
+    if (!this.#early) return;
+    this.#early.controller.abort();
+    this.#early = null;
+  }
+
+  /** The early start for this exact draft, if it is still the one the user sent. Taken once. */
+  #takeEarly(conversationId: string, text: string, model: { model: string } | null): EarlyStart | undefined {
+    const early = this.#early;
+    if (!early) return undefined;
+    if (early.text !== text) return undefined;
+    if (early.conversationId && early.conversationId !== conversationId) return undefined;
+    if (early.model && model && early.model !== model.model) return undefined;
+    this.#early = null;
+    return early;
+  }
+
+  #launch(conversationId: string, restore?: RunRecord, pair?: LivePair, early?: EarlyStart): void {
     const starting = pair ? Promise.resolve(pair) : livePair(conversationId);
     starting.catch(() => undefined);
     const controller = new AbortController();
@@ -1557,6 +1650,7 @@ export class RunManager {
             if (queue.length) this.#emitQueue(conversationId);
             return queue.map(q => q.text);
           },
+          ...(early ? { prefill: () => early.reply } : {}),
         });
         const active = this.#runs.get(conversationId);
         if (active?.runId === runId) active.loop = loop;

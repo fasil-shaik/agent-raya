@@ -6,6 +6,8 @@ import { routeChain } from '@src/raya/router';
 
 const routable = (v: string): boolean => !!v && (!!parseShortcutCommand(v) || !!routeChain(v));
 import { useEffect, useRef, useState } from 'react';
+import { onPreemptFlagChange, preemptEnabled } from '@src/raya/preemptive/flag';
+import { PREEMPT_THRESHOLD, resetDraft, scoreDraft } from '@src/raya/preemptive/score';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav } from '@src/ui/voice';
@@ -187,6 +189,8 @@ export function Composer({
   shortcuts = [],
   onLaunch,
   noModel = false,
+  onPreempt,
+  onPreemptCancel,
 }: {
   active: boolean;
   mode: PermissionMode;
@@ -234,12 +238,34 @@ export function Composer({
   onLaunch?: (item: LauncherItem) => void;
   /** No model is set up: nothing can be typed, attached or recorded until one is. */
   noModel?: boolean;
+  /** The draft is worth starting early: ask the model now, show nothing. Only called while the switch is on. */
+  onPreempt?: (text: string) => void;
+  /** The draft is no longer worth it: drop the early start. */
+  onPreemptCancel?: () => void;
 }) {
   const [text, setText] = useState('');
   const [selected, setSelected] = useState(0);
   const [launcherClosed, setLauncherClosed] = useState(false);
   const [recall, setRecall] = useState<number | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Preemptive starts: off unless the switch in Settings is on. The score is read on each change and never shown.
+  const [preempt, setPreempt] = useState(false);
+  const preemptNow = useRef(false);
+  preemptNow.current = preempt;
+  const scoring = useRef(0);
+  useEffect(() => {
+    void preemptEnabled().then(setPreempt);
+    return onPreemptFlagChange(setPreempt);
+  }, []);
+  const score = (value: string) => {
+    if (!preemptNow.current) return;
+    const mine = ++scoring.current;
+    void scoreDraft(value).then(score => {
+      if (mine !== scoring.current) return;
+      if (score >= PREEMPT_THRESHOLD && value.trim().length > 0) onPreempt?.(value);
+      else onPreemptCancel?.();
+    });
+  };
   const picker = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState(false);
   const [voice, setVoice] = useState<VoicePhase>('idle');
@@ -452,6 +478,8 @@ export function Composer({
     const value = text.trim();
     if ((!value && !((files.length || quotes.length) && !active)) || (!model && !routable(value))) return;
     onSend(value);
+    resetDraft();
+    onPreemptCancel?.();
     setText('');
     setRecall(null);
   };
@@ -548,6 +576,7 @@ export function Composer({
             setRecall(null);
             setSelected(0);
             if (!e.target.value.startsWith('/')) setLauncherClosed(false);
+            score(e.target.value);
           }}
           onPaste={e => {
             // A pasted image or file becomes an attachment; pasted text stays text.

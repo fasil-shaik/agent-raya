@@ -56,6 +56,18 @@ export type PanelCommand =
       context: ContextRef[];
     }
   | { type: 'unqueue'; conversationId: string; id: string }
+  /**
+   * A draft worth starting early (the preemptive-start switch is on): ask the model now, write and show nothing. The
+   * reply is used only if this exact text is sent, and dropped on the next preempt or cancel.
+   */
+  | {
+      type: 'preempt';
+      conversationId: string | null;
+      text: string;
+      model: ModelRef | null;
+      reasoning: ReasoningEffort;
+    }
+  | { type: 'preempt-cancel' }
   | { type: 'new-chat'; tabId: number }
   | { type: 'compact'; conversationId: string }
   | { type: 'stop' | 'resume' | 'continue'; conversationId: string }
