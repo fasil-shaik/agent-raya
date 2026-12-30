@@ -222,7 +222,7 @@ describe('request URLs in evidence', () => {
   it('prints the path, never the query, the fragment or user information', () => {
     expect(requestUrl('https://shop.test/verify?otp=246810', page)).toBe('/verify?…');
     expect(requestUrl('https://shop.test/api/items', page)).toBe('/api/items');
-    expect(requestUrl('https://user:secret@pay.test:8443/charge?card=4111111111111111#x', page)).toBe(
+    expect(requestUrl('https://user:secret@pay.test:8443/charge?card=4111111111111111#x', page)).toBe( // fairshield-ignore: FS-SEC-011
       'https://pay.test:8443/charge?…',
     );
   });

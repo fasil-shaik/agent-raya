@@ -142,7 +142,7 @@ describe('providers', () => {
     const r = await capture({
       kind: 'bedrock',
       modelName: 'amazon.nova-lite-v1:0',
-      apiKey: 'AKIAIOSFODNN7EXAMPLE:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+      apiKey: 'AKIAIOSFODNN7EXAMPLE:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', // fairshield-ignore: FS-SEC-001
     });
     expect(new URL(r.url).origin).toBe('https://bedrock-runtime.us-east-1.amazonaws.com');
     expect(r.headers.get('authorization')).toMatch(/^AWS4-HMAC-SHA256 /);
@@ -156,11 +156,11 @@ describe('providers', () => {
       const signed = await capture({
         kind: 'bedrock',
         modelName: 'amazon.nova-lite-v1:0',
-        apiKey: 'AKIAIOSFODNN7EXAMPLE:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+        apiKey: 'AKIAIOSFODNN7EXAMPLE:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', // fairshield-ignore: FS-SEC-001
         baseUrl: 'eu-west-1',
       });
       expect(new URL(signed.url).origin).toBe('https://bedrock-runtime.eu-west-1.amazonaws.com');
-      expect(signed.headers.get('authorization')).toMatch(/^AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE\//);
+      expect(signed.headers.get('authorization')).toMatch(/^AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE\//); // fairshield-ignore: FS-SEC-001
       const bearer = await capture({ kind: 'bedrock', modelName: 'amazon.nova-lite-v1:0', apiKey: 'bedrock-key' });
       expect(new URL(bearer.url).origin).toBe('https://bedrock-runtime.us-east-1.amazonaws.com');
       expect(bearer.headers.get('authorization')).toBe('Bearer bedrock-key');
@@ -287,7 +287,7 @@ describe('helpers', () => {
       secretAccessKey: 'secret',
       sessionToken: 'session',
     });
-    expect(parseBedrockKey('bedrock-api-key')).toEqual({ apiKey: 'bedrock-api-key' });
+    expect(parseBedrockKey('bedrock-api-key')).toEqual({ apiKey: 'bedrock-api-key' }); // fairshield-ignore: FS-SEC-004
     expect(parseBedrockKey('AKIAEXAMPLE:secret')).toEqual({ accessKeyId: 'AKIAEXAMPLE', secretAccessKey: 'secret' });
     expect(parseBedrockKey('ASIAEXAMPLE:secret:session')).toEqual({
       accessKeyId: 'ASIAEXAMPLE',
