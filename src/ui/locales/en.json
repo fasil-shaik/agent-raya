@@ -476,5 +476,8 @@
   "voice.engine": "Voice engine",
   "voice.engineHint": "Where your speech is turned into text. Local runs TinyASR on this device: English and Telugu, no key and nothing sent anywhere. It downloads about 40 MB the first time.",
   "voice.engineProvider": "The voice model above (cloud)",
-  "voice.engineLocal": "On this device (TinyASR)"
+  "voice.engineLocal": "On this device (TinyASR)",
+  "preempt.title": "Start work before Send",
+  "preempt.label": "Score the draft as I type",
+  "preempt.hint": "Off by default. While you type a command, a small model on this device scores the draft, and when it looks like you are about to send, Raya asks the model early so the answer is ready. Nothing is shown or sent until you press Send, an edit drops the early start, and the draft never leaves your machine. Uses EcoGPT's Preemptive Prompter, free for noncommercial use."
 }

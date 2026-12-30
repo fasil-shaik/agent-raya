@@ -2,6 +2,7 @@
 // border, and the keyboard shortcut that opens the panel.
 import { useEffect, useState } from 'react';
 import { onWatchFlagChange, readWatchFlag, watchHint, watchMode, writeWatchFlag } from '@src/raya/watch/flag';
+import { onPreemptFlagChange, preemptEnabled, writePreemptFlag } from '@src/raya/preemptive/flag';
 import { DEFAULT_SETTINGS, settingsStorage } from '@src/store/settings';
 import type { Theme, UiLanguage } from '@src/store/settings';
 import { AutoNotice } from '@src/ui/auto-notice';
@@ -28,6 +29,31 @@ function WatchCard() {
           checked={on === true}
           disabled={on === null}
           onChange={next => void writeWatchFlag(next).then(() => setOn(next))}
+        />
+      </SettingsRow>
+    </SettingsCard>
+  );
+}
+
+/**
+ * Preemptive starts: the draft typed into the command box is scored on this device as it is typed, and when it looks
+ * like the user is about to send, the model is asked early. Nothing is shown or sent until Send, a further edit drops
+ * the early start, and the draft never leaves the machine. Off unless this switch is on.
+ */
+function PreemptCard() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void preemptEnabled().then(setOn);
+    return onPreemptFlagChange(setOn);
+  }, []);
+  return (
+    <SettingsCard title={t('preempt.title')} description={t('preempt.hint')}>
+      <SettingsRow label={t('preempt.label')}>
+        <Switch
+          aria-label={t('preempt.label')}
+          checked={on === true}
+          disabled={on === null}
+          onChange={next => void writePreemptFlag(next).then(() => setOn(next))}
         />
       </SettingsRow>
     </SettingsCard>
@@ -173,6 +199,7 @@ export function GeneralSection() {
         </SettingsRow>
       </SettingsCard>
       <WatchCard />
+      <PreemptCard />
       <KeyboardShortcut />
     </div>
   );

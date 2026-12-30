@@ -476,5 +476,8 @@
   "voice.engine": "语音引擎",
   "voice.engineHint": "语音在哪里转成文字。本地模式在这台设备上运行 TinyASR：支持英语和泰卢固语，无需密钥，音频不发送到任何地方。首次使用会下载约 40 MB。",
   "voice.engineProvider": "上面的语音模型（云端）",
-  "voice.engineLocal": "在这台设备上（TinyASR）"
+  "voice.engineLocal": "在这台设备上（TinyASR）",
+  "preempt.title": "在发送前开始工作",
+  "preempt.label": "输入时给草稿打分",
+  "preempt.hint": "默认关闭。输入指令时，本机上的一个小模型会给草稿打分，判断你即将发送时，Raya 会提前询问模型，让答案先准备好。按下发送之前不会显示或发出任何内容，继续编辑会放弃提前开始，草稿不会离开你的电脑。使用 EcoGPT 的 Preemptive Prompter，仅限非商业用途免费使用。"
 }
