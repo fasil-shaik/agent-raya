@@ -23,6 +23,10 @@ drops it. Nothing is written or shown before Send.
 
 Off unless the switch in Settings is on (`nb.preempt` in `chrome.storage.local`).
 
-Known limits: a reused reply was made without the run's `<browser-state>` header or the first turn's page outline, so it
-suits a question typed into the box more than a request that depends on the page; a reply that wanted a tool is never
-reused. The score is not a calibrated probability of sending: it is only a reason to start work that can be undone.
+Known limits: a reused reply was made without the run's `<browser-state>` header or the first turn's page outline.
+That is why `self-contained.ts` gates it: only a draft that carries its own context (a question that does not point at
+the page, and is not an instruction to act on it) may be started early. A command like "summarise this page" is never
+started early, so it is always answered by the run that read the page. The rule is blunt on purpose: a draft it cannot
+place loses the head start, which costs speed, rather than getting an answer about a page the model never read. A reply
+that wanted a tool is never reused either. The score is not a calibrated probability of sending: it is only a reason to
+start work that can be undone.

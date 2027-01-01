@@ -7,6 +7,7 @@ import type { Session, UserStepDetails } from '@src/browser-control';
 import { agentSystemPrompt } from '@src/agent/prompt';
 import { lazyToolsOff, toolsForRun } from '@src/agent/tools';
 import { preemptEnabled } from '@src/raya/preemptive/flag';
+import { isSelfContained } from '@src/raya/preemptive/self-contained';
 import { toDisplay } from '@src/agent/display';
 import {
   activeBranch,
@@ -1509,7 +1510,9 @@ export class RunManager {
     this.#preemptCancel();
     if (!(await preemptEnabled())) return;
     const text = command.text;
-    if (!text.trim()) return;
+    // A draft that leans on the page is never started early: the run reads the tab and attaches its outline, and an
+    // early start cannot. Checked here as well as in the panel, so the rule holds whatever asks.
+    if (!text.trim() || !isSelfContained(text)) return;
     const conversation = command.conversationId ? await getConversation(command.conversationId) : undefined;
     const controller = new AbortController();
     const settings = (await settingsStorage.get()) ?? DEFAULT_SETTINGS;

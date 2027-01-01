@@ -226,3 +226,23 @@ than to save tokens. Behind a switch, off by default (`nb.preempt`), so the norm
 - Measured in real Chrome with the same question, three runs each (Enter to first visible answer): off 3,861 / 5,885 /
   2,139 ms, on 976 / 486 / 959 ms, with one model request per run and it starting about 460 ms before Enter. The
   remaining delay with it on is the run's own start-up, not the model.
+
+## Step AI — Early starts are page-aware
+
+The limit recorded in Step AH was that a reused early answer never saw the page. Two ways to close it: rebuild the
+early request with the page outline, or skip the early start for anything that leans on the page. Skipping is the
+honest one. Rebuilding means reading the tab before Send and reusing an outline that may already be stale by the time
+Send comes, and a confidently wrong answer about the page is worse than a slightly slower right one. So:
+
+- `src/raya/preemptive/self-contained.ts`: by code, not by a model. A draft is started early only when it names no
+  page, does not point here or at "it", and is not an instruction to act (click, open, search, book, fill…). A draft
+  the rule cannot place loses the head start.
+- The panel asks for an early start only for such a draft, and the worker refuses any other, so the rule holds however
+  it is asked.
+- Measured in real Chrome with a real page open (Lisbon Cat Shelter fixture), Enter to first visible answer:
+  - "Summarise this page in one sentence.", switch on: no early start (the one model request began 204 ms after Enter),
+    answer read the page correctly (14 cats, 60 euro, opening hours, address), 1,356 ms.
+  - The same, switch off: no early start either, same correct answer, 2,870 ms. The gap is model variance, not the
+    feature: both made one request after Enter.
+  - "What is the capital of France, and how many people live there?", switch on, with the same page open: early start
+    448 ms before Enter, one request, 370 / 349 / 386 ms across three runs.

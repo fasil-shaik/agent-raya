@@ -8,6 +8,7 @@ const routable = (v: string): boolean => !!v && (!!parseShortcutCommand(v) || !!
 import { useEffect, useRef, useState } from 'react';
 import { onPreemptFlagChange, preemptEnabled } from '@src/raya/preemptive/flag';
 import { PREEMPT_THRESHOLD, resetDraft, scoreDraft } from '@src/raya/preemptive/score';
+import { isSelfContained } from '@src/raya/preemptive/self-contained';
 import type { ModelRef, PermissionMode } from '@src/store/types';
 import type { AttachmentRef } from '@src/ui/protocol';
 import { Recorder, toWav } from '@src/ui/voice';
@@ -262,7 +263,9 @@ export function Composer({
     const mine = ++scoring.current;
     void scoreDraft(value).then(score => {
       if (mine !== scoring.current) return;
-      if (score >= PREEMPT_THRESHOLD && value.trim().length > 0) onPreempt?.(value);
+      // Only a draft that carries its own context: an early answer never saw the page, and a command about the page
+      // must be answered by the run, which reads it first.
+      if (score >= PREEMPT_THRESHOLD && isSelfContained(value)) onPreempt?.(value);
       else onPreemptCancel?.();
     });
   };
