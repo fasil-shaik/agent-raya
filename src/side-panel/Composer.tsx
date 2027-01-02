@@ -254,6 +254,8 @@ export function Composer({
   const preemptNow = useRef(false);
   preemptNow.current = preempt;
   const scoring = useRef(0);
+  // A preemptive start is in flight: the panel asked the worker for it, and nothing has replaced it yet.
+  const [earlyPending, setEarlyPending] = useState(false);
   useEffect(() => {
     void preemptEnabled().then(setPreempt);
     return onPreemptFlagChange(setPreempt);
@@ -265,8 +267,13 @@ export function Composer({
       if (mine !== scoring.current) return;
       // Only a draft that carries its own context: an early answer never saw the page, and a command about the page
       // must be answered by the run, which reads it first.
-      if (score >= PREEMPT_THRESHOLD && isSelfContained(value)) onPreempt?.(value);
-      else onPreemptCancel?.();
+      if (score >= PREEMPT_THRESHOLD && isSelfContained(value)) {
+        setEarlyPending(true);
+        onPreempt?.(value);
+      } else {
+        setEarlyPending(false);
+        onPreemptCancel?.();
+      }
     });
   };
   const picker = useRef<HTMLInputElement>(null);
@@ -483,6 +490,7 @@ export function Composer({
     onSend(value);
     resetDraft();
     onPreemptCancel?.();
+    setEarlyPending(false);
     setText('');
     setRecall(null);
   };
@@ -685,6 +693,12 @@ export function Composer({
                 }}
               />
             </>
+          ) : null}
+          {/* Said quietly, only while the switch is on: a working early start must be visible, not guessed at. */}
+          {earlyPending ? (
+            <span className="text-[11px] text-nb-muted" data-role="early-pending" role="status">
+              {t('preempt.pending')}
+            </span>
           ) : null}
           <ModeMenu
             mode={mode}

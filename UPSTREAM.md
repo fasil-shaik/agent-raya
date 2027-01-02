@@ -246,3 +246,14 @@ Send comes, and a confidently wrong answer about the page is worse than a slight
     feature: both made one request after Enter.
   - "What is the capital of France, and how many people live there?", switch on, with the same page open: early start
     448 ms before Enter, one request, 370 / 349 / 386 ms across three runs.
+
+## Step AJ — Early starts say so
+
+A working early start and a dead one looked the same from the panel. Two quiet markers, both only when the switch is on:
+
+- In the composer, while a preemptive start is in flight: "Starting the answer early" (muted, left of the mode menu).
+- Under an answer that came from one: "Started before you pressed Send" (`meta.earlyStart` on the entry, so it stays in
+  the record and survives a reload).
+
+Checked on screen in a real build: the pending line showed after typing the question, and the marker appeared under the
+answer once it arrived. 1,078 tests, typecheck and build clean.

@@ -479,5 +479,6 @@
   "voice.engineLocal": "在這台裝置上（TinyASR）",
   "preempt.title": "在傳送前開始工作",
   "preempt.label": "輸入時為草稿評分",
-  "preempt.hint": "預設關閉。輸入指令時，本機上的小型模型會為草稿評分，判斷你即將傳送時，Raya 會提前詢問模型，讓答案先準備好。按下傳送之前不會顯示或送出任何內容，繼續編輯會放棄提前開始，草稿不會離開你的電腦。使用 EcoGPT 的 Preemptive Prompter，僅限非商業用途免費使用。"
+  "preempt.hint": "預設關閉。輸入指令時，本機上的小型模型會為草稿評分，判斷你即將傳送時，Raya 會提前詢問模型，讓答案先準備好。按下傳送之前不會顯示或送出任何內容，繼續編輯會放棄提前開始，草稿不會離開你的電腦。使用 EcoGPT 的 Preemptive Prompter，僅限非商業用途免費使用。",
+  "preempt.pending": "正在提前準備答案"
 }

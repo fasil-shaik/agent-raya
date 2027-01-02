@@ -149,6 +149,8 @@ export type DisplayEntry =
       /** When the run that wrote the reply began. */
       runStartedAt?: string;
       stopReason?: string;
+      /** Made before the user pressed Send, by a preemptive start. */
+      earlyStart?: boolean;
       tools: ToolRow[];
     }
   | { kind: 'notice'; id: string; text: string; tone: 'info' | 'warn' | 'error'; at: string }

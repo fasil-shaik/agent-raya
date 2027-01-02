@@ -958,6 +958,7 @@ export class AgentLoop {
             usage: reply.usage ? { ...ZERO_USAGE, ...reply.usage } : undefined,
             durationMs: reply.durationMs,
             stopReason: reply.finish,
+            ...(early ? { earlyStart: true as const } : {}),
             ...(this.options.startedAt ? { runStartedAt: this.options.startedAt } : {}),
           },
         },

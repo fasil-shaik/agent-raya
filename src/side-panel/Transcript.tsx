@@ -446,6 +446,12 @@ function RunView({
           </div>
         ) : null,
       )}
+      {/* An answer the worker started before Send: said plainly, so a working early start is not invisible. */}
+      {replies.some(r => r.earlyStart) ? (
+        <p className="text-[11px] text-nb-muted" data-role="early-start">
+          Started before you pressed Send
+        </p>
+      ) : null}
       {/* Model, tokens and cost stay in the conversation's record and are not shown for now. */}
       {settled && streaming?.id !== last.id ? (
         <div className="-ml-1 flex items-center gap-0.5">

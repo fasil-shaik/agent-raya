@@ -61,6 +61,12 @@ describe('a preemptive start', () => {
     });
     await loop.run();
     expect(await answers(c.id)).toContain('Paris, about 2.1 million in the city.');
+    // Said in the record, so the panel can show that this answer came before Send.
+    const shown = await activeBranch(c.id);
+    const assistant = shown.find(e => e.type === 'message' && e.message.role === 'assistant') as
+      | { meta?: { earlyStart?: boolean } }
+      | undefined;
+    expect(assistant?.meta?.earlyStart).toBe(true);
     expect(scripted.calls.length).toBe(0);
     expect(events).toContain('message_update');
   });

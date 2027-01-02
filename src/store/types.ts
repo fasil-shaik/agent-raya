@@ -108,6 +108,8 @@ export interface MessageMeta {
   runId?: string;
   /** When the run that wrote the reply began: where the activity block's "Worked for" starts. */
   runStartedAt?: string;
+  /** The reply was made before the user pressed Send, by a preemptive start, and reused as the run's first answer. */
+  earlyStart?: boolean;
 }
 
 /** One line of the action ledger, written by code. */
